@@ -1,3 +1,7 @@
+/**
+ * Tạo và kiểm tra mã băm mật khẩu để hệ thống không lưu mật khẩu gốc. Khi đăng nhập,
+ * lớp này xác minh mật khẩu người dùng nhập với giá trị băm đã lưu trong database.
+ */
 package com.ltm.oanquan.common;
 
 import javax.crypto.SecretKeyFactory;
@@ -20,6 +24,7 @@ public final class PasswordHasher {
 
     private PasswordHasher() { }
 
+    /** Tạo salt mới và lưu PBKDF2 hash theo định dạng iterations:salt:hash. */
     public static String bam(String matKhau) {
         byte[] muoi = new byte[DO_DAI_MUOI];
         NGAU_NHIEN.nextBytes(muoi);
@@ -28,7 +33,10 @@ public final class PasswordHasher {
         return SO_VONG_LAP + ":" + ma.encodeToString(muoi) + ":" + ma.encodeToString(bam);
     }
 
-    /** Tính lại hash từ thông tin đã lưu và so sánh an toàn theo thời gian. */
+    /**
+     * Tính lại hash từ thông tin đã lưu và so sánh an toàn theo thời gian.
+     * Chuỗi lưu sai định dạng hoặc tham số không hợp lệ được xem là không khớp.
+     */
     public static boolean kiemTra(String matKhau, String chuoiDaLuu) {
         if (matKhau == null || chuoiDaLuu == null) return false;
         try {
@@ -45,6 +53,7 @@ public final class PasswordHasher {
         }
     }
 
+    /** Chạy PBKDF2-HMAC-SHA256 và luôn xóa bản sao mật khẩu khỏi PBEKeySpec. */
     private static byte[] tinhBam(String matKhau, byte[] muoi, int soVong, int doDaiByte) {
         PBEKeySpec thongSo = new PBEKeySpec(matKhau.toCharArray(), muoi, soVong, doDaiByte * 8);
         try {

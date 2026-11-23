@@ -1,3 +1,7 @@
+/**
+ * Tầng vận chuyển TCP cấp thấp: mở cổng lắng nghe, nhận socket, quản lý luồng đọc/ghi
+ * và chuyển dữ liệu tới bộ xử lý client.
+ */
 package com.ltm.oanquan.server;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -15,7 +19,10 @@ import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-/** Keeps the legacy newline-delimited TCP JSON protocol available alongside Spring WebSocket. */
+/**
+ * Vòng đời listener TCP tương thích giao thức cũ: mỗi dòng UTF-8 là một request JSON.
+ * Spring quản lý lúc mở và đóng listener; nhóm luồng giới hạn số kết nối được xử lý đồng thời.
+ */
 @Component
 final class TcpTransportServer implements SmartLifecycle {
 
@@ -29,6 +36,7 @@ final class TcpTransportServer implements SmartLifecycle {
     private volatile ServerSocket listener;
     private volatile Thread acceptThread;
 
+    /** Kiểm tra cổng cấu hình và giữ các dependency dùng chung cho từng TCP client. */
     TcpTransportServer(ObjectMapper json, TcpGameServer application,
                        @Value("${oanquan.tcp.port:5050}") int port) {
         this.json = json;
@@ -37,6 +45,7 @@ final class TcpTransportServer implements SmartLifecycle {
         this.port = port;
     }
 
+    /** Bind listener rồi khởi động thread nhận kết nối đúng một lần. */
     @Override
     public synchronized void start() {
         if (!running.compareAndSet(false, true)) return;
@@ -54,6 +63,7 @@ final class TcpTransportServer implements SmartLifecycle {
         }
     }
 
+    /** Chấp nhận socket mới và giao cho pool; từ chối socket khi pool đã đầy. */
     private void acceptClients(ServerSocket server) {
         while (running.get()) {
             try {
@@ -73,6 +83,7 @@ final class TcpTransportServer implements SmartLifecycle {
         }
     }
 
+    /** Đóng listener và ngắt các worker để dừng server có kiểm soát. */
     @Override
     public synchronized void stop() {
         if (!running.compareAndSet(true, false)) return;
@@ -98,6 +109,7 @@ final class TcpTransportServer implements SmartLifecycle {
         return running.get();
     }
 
+    /** Trả cổng thực tế đang bind, hữu ích khi kiểm thử với cổng 0. */
     int localPort() {
         ServerSocket server = listener;
         if (server == null || !server.isBound()) {

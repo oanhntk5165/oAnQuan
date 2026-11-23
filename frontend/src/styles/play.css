@@ -40,13 +40,13 @@
 .bot-game-layout .bot-clock { height: calc(174 * var(--play-unit)); min-height: 0; gap: 0; padding: calc(42 * var(--play-unit)) 0 calc(16 * var(--play-unit)); border: 0; border-radius: 0; background: url('/images/time.svg') center / 100% 100% no-repeat; box-shadow: none; }
 .bot-game-layout .bot-clock small { color: #fff4d5; font: 800 calc(27 * var(--play-unit))/1.2 "Nunito", sans-serif; letter-spacing: 0; }
 .bot-game-layout .bot-clock strong { color: #fff6d9; font: 900 calc(53 * var(--play-unit))/1.2 "Nunito", sans-serif; font-variant-numeric: tabular-nums; }
-/* Preserve the SVG's aspect ratio so its painted cells and percentage overlays
-   share the same bounds (a 1400 x 565 box letterboxed the artwork). */
+/* Giữ tỷ lệ SVG để hình các ô và lớp phủ theo phần trăm luôn thẳng hàng;
+   hộp 1400 x 565 trước đây làm hình bàn cờ bị thừa khoảng trống. */
 .bot-game-layout .bot-match-main { position: absolute; top: calc(250 * var(--play-unit)); left: 50%; transform: translateX(-50%); width: calc(1400 * var(--play-unit)); height: auto; aspect-ratio: 1580 / 668; padding: 0; }
 .bot-game-layout .board-wrap { width: 100%; height: 100%; padding: 0; }
 .bot-game-layout .board-frame { position: relative; display: block; width: 100%; height: 100%; min-height: 0; padding: 0; border: 0; border-radius: 0; aspect-ratio: auto; background: url('/images/broadp.svg') center / 100% 100% no-repeat; box-shadow: none; }
-/* Match the cream pit bounds in the 1580 x 668 board artwork:
-   x=300..1288, y=117..319 / 345..547, with 28px gutters. */
+/* Căn các ô theo đúng vùng sáng trên hình bàn cờ 1580 x 668:
+   x=300..1288, y=117..319 / 345..547, có khoảng cách 28px. */
 .bot-game-layout .pit-row { position: absolute; left: 18.987342%; width: 62.531646%; height: 30.239521%; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2.834008%; }
 .bot-game-layout .pit-row-top { top: 17.514970%; }
 .bot-game-layout .pit-row-bottom { top: 51.646707%; }

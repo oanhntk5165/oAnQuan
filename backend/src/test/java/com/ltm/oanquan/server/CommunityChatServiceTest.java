@@ -2,15 +2,18 @@ package com.ltm.oanquan.server;
 
 import com.ltm.oanquan.dao.CommunityChatDao;
 import com.ltm.oanquan.dao.DaoException;
+import com.ltm.oanquan.model.CommunityMessage;
 import com.ltm.oanquan.model.Users;
 import org.junit.jupiter.api.Test;
 import java.util.*;
+import java.time.Instant;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+/** Kiểm tra đầu vào, rate-limit, lưu trước broadcast và phân trang chat cộng đồng. */
 class CommunityChatServiceTest {
     private final CommunityChatDao dao = mock(CommunityChatDao.class);
     private final Users user = new Users(1, "mai", "", 0);
@@ -27,8 +30,10 @@ class CommunityChatServiceTest {
     @Test void persistsThenBroadcastsAndRateLimitIsPerAccount() throws Exception {
         AtomicLong clock = new AtomicLong(1000);
         var received = new LinkedBlockingQueue<Map<String, Object>>();
-        var message = Map.<String, Object>of("id", "1", "content", "<script>alert(1)</script>");
-        when(dao.insert(anyLong(), anyString(), anyString())).thenReturn(message);
+        var storedMessage = new CommunityMessage(
+                1L, 1L, "mai", "<script>alert(1)</script>", Instant.ofEpochMilli(1000));
+        var message = storedMessage.toPayload();
+        when(dao.insert(anyLong(), anyString(), anyString())).thenReturn(storedMessage);
         try (var service = new CommunityChatService(dao, received::add, clock::get)) {
             assertEquals(message, service.send(user, " <script>alert(1)</script> "));
             assertEquals(message, received.poll(2, TimeUnit.SECONDS));
@@ -42,8 +47,9 @@ class CommunityChatServiceTest {
     }
 
     @Test void databaseFailureDoesNotBroadcastOrConsumeRateLimit() {
-        when(dao.insert(anyLong(), anyString(), anyString())).thenThrow(new DaoException("offline", null))
-                .thenReturn(Map.of("id", "1"));
+        when(dao.insert(anyLong(), anyString(), anyString()))
+                .thenThrow(new DaoException("offline", null))
+                .thenReturn(new CommunityMessage(1L, 1L, "mai", "retry", Instant.now()));
         var received = new LinkedBlockingQueue<Map<String, Object>>();
         try (var service = new CommunityChatService(dao, received::add)) {
             assertThrows(DaoException.class, () -> service.send(user, "hello"));
@@ -53,16 +59,20 @@ class CommunityChatServiceTest {
     }
 
     @Test void cursorPageReturnsFiftyOldestToNewestAndHasMore() {
-        List<Map<String, Object>> rows = new ArrayList<>();
-        for (int id = 100; id >= 50; id--) rows.add(Map.of("id", Integer.toString(id)));
+        List<CommunityMessage> rows = new ArrayList<>();
+        for (int id = 100; id >= 50; id--) {
+            rows.add(new CommunityMessage(
+                    id, 1L, "mai", "message", Instant.ofEpochMilli(id)));
+        }
         when(dao.history(101, 51)).thenReturn(rows);
-        when(dao.history(51, 51)).thenReturn(List.of(Map.of("id", "50")));
+        when(dao.history(51, 51)).thenReturn(List.of(
+                new CommunityMessage(50L, 1L, "mai", "message", Instant.ofEpochMilli(50))));
         try (var service = new CommunityChatService(dao, message -> {})) {
             var page = service.history(101);
             var messages = (List<?>) page.get("messages");
             assertEquals(50, messages.size());
-            assertEquals(Map.of("id", "51"), messages.get(0));
-            assertEquals(Map.of("id", "100"), messages.get(49));
+            assertEquals("51", ((Map<?, ?>) messages.get(0)).get("id"));
+            assertEquals("100", ((Map<?, ?>) messages.get(49)).get("id"));
             assertEquals(true, page.get("hasMore"));
             assertEquals(false, service.history(51).get("hasMore"));
             assertThrows(IllegalArgumentException.class, () -> service.history(0));

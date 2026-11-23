@@ -7,6 +7,7 @@ import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Kiểm thử rải/ăn/bù dân, điều kiện kết thúc và bảo toàn tổng giá trị bàn cờ. */
 class RulesTest {
 
     /** Bàn trống có đủ 2 quan, lượt người 0. */

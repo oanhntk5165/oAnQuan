@@ -1,9 +1,19 @@
+/**
+ * Lưu trạng thái có thể thay đổi của một ván: số quân ở từng ô, điểm, lượt hiện tại
+ * và trạng thái kết thúc. {@link Rules} xử lý luật; lớp này cung cấp thao tác đọc,
+ * sao chép và cập nhật dữ liệu bàn cờ.
+ */
 package com.ltm.oanquan.engine;
 
 /**
  * Bàn 12 ô xếp vòng tròn:
  *   0 = ô quan | 1..5 = ô dân của người 0 | 6 = ô quan | 7..11 = ô dân của người 1
  * Mỗi ô có số quân dân và cờ có quân quan (10 điểm).
+ */
+/**
+ * Trạng thái có thể thay đổi của một ván Ô ăn quan. Chỉ số ô chạy theo vòng 0..11;
+ * luật làm thay đổi bàn cờ tập trung ở {@link Rules}, còn bên gọi có thể sao chép
+ * trạng thái trước khi thử một nước đi.
  */
 public final class GameState {
 

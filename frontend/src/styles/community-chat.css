@@ -35,7 +35,7 @@
 .community-send:disabled { opacity: .5; cursor: not-allowed; }
 .community-counter { grid-column: 1 / -1; text-align: right; color: #85714b; font-size: 10px; padding-right: 3px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-/* Reserve a real column only while the community window is visible. */
+/* Chỉ dành riêng một cột bố cục khi cửa sổ chat cộng đồng đang hiển thị. */
 .app-shell-menu:has(> .community-chat .community-window) {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 380px;

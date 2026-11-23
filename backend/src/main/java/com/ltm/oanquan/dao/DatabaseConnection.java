@@ -1,3 +1,7 @@
+/**
+ * Nơi tập trung nạp cấu hình kết nối JDBC và mở kết nối MySQL. Các DAO gọi lớp này
+ * để dùng chung một cách đọc cấu hình và không tự tạo thông tin kết nối riêng.
+ */
 package com.ltm.oanquan.dao;
 
 import java.io.FileInputStream;
@@ -13,7 +17,7 @@ import java.sql.SQLException;
 import java.util.Properties;
 
 /**
- * Tạo kết nối MySQL từ application.properties
+ * Nạp cấu hình JDBC một lần (tài nguyên, file ngoài, rồi biến môi trường) và mở kết nối MySQL.
  */
 public final class DatabaseConnection {
 
@@ -22,6 +26,7 @@ public final class DatabaseConnection {
     private DatabaseConnection() {
     }
 
+    /** Nạp một lần theo thứ tự classpath, file dự án, rồi biến môi trường ưu tiên cao nhất. */
     private static synchronized Properties layCauHinh() {
         if (cauHinh == null) {
             Properties p = new Properties();
@@ -42,12 +47,14 @@ public final class DatabaseConnection {
         return cauHinh;
     }
 
+    /** Chỉ ghi đè cấu hình khi biến môi trường được đặt giá trị không rỗng. */
     private static void ghiDeTuMoiTruong(Properties properties, String key, String envName) {
         String value = System.getenv(envName);
         if (value != null && !value.isBlank())
             properties.setProperty(key, value);
     }
 
+    /** Đọc application.properties từ classpath theo UTF-8 nếu tài nguyên tồn tại. */
     private static void napTuTaiNguyen(Properties properties, String fileName) {
         try (InputStream in = DatabaseConnection.class.getClassLoader().getResourceAsStream(fileName)) {
             if (in != null)
@@ -57,6 +64,7 @@ public final class DatabaseConnection {
         }
     }
 
+    /** Đọc file cấu hình trong workspace; giá trị file này ghi đè tài nguyên classpath. */
     private static void napTuFile(Properties properties, Path file) {
         if (!Files.exists(file))
             return;
@@ -68,6 +76,7 @@ public final class DatabaseConnection {
         }
     }
 
+    /** Mở connection mới; caller chịu trách nhiệm đóng bằng try-with-resources. */
     public static Connection layKetNoi() throws SQLException {
         Properties p = layCauHinh();
         return DriverManager.getConnection(

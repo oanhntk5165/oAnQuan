@@ -42,6 +42,23 @@
 .online-room-card .room-player-slots > span { display: flex; align-items: center; gap: 14px; padding: 14px 24px; border: 2px solid #e3dbb8; border-radius: 22px; color: #285631; font: 600 18px "Nunito", sans-serif; overflow-wrap: anywhere; text-align: left; }
 .room-player-slots svg { flex-shrink: 0; }
 .room-wait-spinner { flex-shrink: 0; width: 22px; height: 22px; border: 4px dotted #a7b46a; border-radius: 50%; animation: room-wait-spin 2s linear infinite; }
+.loading-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    text-align: center;
+    gap: 8px;
+}
+
+.loading-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+}
+.loading-row span {font-size: 16px;font-weight: 500;}
 @keyframes room-wait-spin { to { transform: rotate(360deg); } }
 .online-room-expiry { display: flex; align-items: center; gap: 12px; color: #285631; font-size: 18px; }
 .room-copy-status { display: block; font-size: 13px; }

@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ltm.oanquan.dao.MatchDao;
 import com.ltm.oanquan.engine.GameState;
 import com.ltm.oanquan.model.Users;
+import com.ltm.oanquan.game.service.MatchCompletion;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
@@ -29,6 +30,10 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+/**
+ * Kiểm thử đồng hồ, bỏ lượt/timeout, điểm rank và reconnect.
+ * Reflection dựng trạng thái room/timer cụ thể thay vì chờ timeout thực.
+ */
 class GameServicePassTest {
 
     @Test
@@ -100,8 +105,8 @@ class GameServicePassTest {
 
             setState(room, GameState.initial(0));
             assertEquals("FINISHED", game.boLuot(user0, player0).get("status"));
-            ArgumentCaptor<MatchDao.Completion> completion =
-                    ArgumentCaptor.forClass(MatchDao.Completion.class);
+            ArgumentCaptor<MatchCompletion> completion =
+                    ArgumentCaptor.forClass(MatchCompletion.class);
             verify(matchDao).ghiNuoc(eq(42L), eq(4), eq(0), eq("PASS"),
                     isNull(), isNull(), eq(0), anyInt(), anyString(), completion.capture());
             assertEquals("PASS_LIMIT", completion.getValue().reason());
@@ -134,8 +139,8 @@ class GameServicePassTest {
 
             processTimeout(game, room, 0);
 
-            ArgumentCaptor<MatchDao.Completion> completion =
-                    ArgumentCaptor.forClass(MatchDao.Completion.class);
+            ArgumentCaptor<MatchCompletion> completion =
+                    ArgumentCaptor.forClass(MatchCompletion.class);
             verify(matchDao).ghiNuoc(eq(42L), eq(1), eq(0), eq("TIMEOUT"),
                     isNull(), isNull(), eq(0), anyInt(), anyString(), completion.capture());
             assertEquals("TIMEOUT", completion.getValue().reason());
@@ -168,8 +173,8 @@ class GameServicePassTest {
             setState(room, GameState.initial(0));
             game.dauHang(user0, player0);
 
-            ArgumentCaptor<MatchDao.Completion> completions =
-                    ArgumentCaptor.forClass(MatchDao.Completion.class);
+            ArgumentCaptor<MatchCompletion> completions =
+                    ArgumentCaptor.forClass(MatchCompletion.class);
             assertEquals("WAITING", game.taiDau(user0, player0).get("status"));
             assertEquals("STARTED", game.taiDau(user1, player1).get("status"));
             setState(room, GameState.initial(1));
@@ -193,8 +198,8 @@ class GameServicePassTest {
 
             verify(matchDao, never()).taoVan(eq(1L), isNull(), eq("BOT"), anyInt());
             verify(matchDao, times(3)).taoVan(eq(1L), eq(2L), eq("RANKED"), anyInt());
-            ArgumentCaptor<MatchDao.Completion> privateRoomCompletion =
-                    ArgumentCaptor.forClass(MatchDao.Completion.class);
+            ArgumentCaptor<MatchCompletion> privateRoomCompletion =
+                    ArgumentCaptor.forClass(MatchCompletion.class);
             verify(matchDao).ketThucVan(eq(44L), privateRoomCompletion.capture());
             assertEquals(-1, privateRoomCompletion.getValue().pointsDelta0());
             assertEquals(4, privateRoomCompletion.getValue().pointsDelta1());
@@ -229,8 +234,8 @@ class GameServicePassTest {
             Object room = roomFor(game, code);
             processDisconnectTimeout(game, room, 0);
 
-            ArgumentCaptor<MatchDao.Completion> completion =
-                    ArgumentCaptor.forClass(MatchDao.Completion.class);
+            ArgumentCaptor<MatchCompletion> completion =
+                    ArgumentCaptor.forClass(MatchCompletion.class);
             verify(matchDao).ketThucVan(eq(42L), completion.capture());
             assertEquals("P2_WIN", completion.getValue().result());
             assertEquals("DISCONNECT", completion.getValue().reason());

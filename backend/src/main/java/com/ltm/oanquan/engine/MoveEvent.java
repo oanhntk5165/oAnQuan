@@ -1,3 +1,7 @@
+/**
+ * Một diễn biến nhỏ phát sinh khi đi quân, như nhặt, rải, ăn hoặc bù quân. Danh sách
+ * sự kiện giữ đúng thứ tự để frontend tái hiện nước đi bằng hoạt ảnh.
+ */
 package com.ltm.oanquan.engine;
 
 /**

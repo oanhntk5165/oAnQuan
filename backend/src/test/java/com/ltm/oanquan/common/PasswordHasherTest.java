@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+/** Kiểm tra mật khẩu hợp lệ/sai, salt riêng, dữ liệu lưu lỗi và độ dài hash. */
 class PasswordHasherTest {
 
     @Test

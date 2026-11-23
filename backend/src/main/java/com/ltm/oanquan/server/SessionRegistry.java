@@ -1,3 +1,7 @@
+/**
+ * Lưu ánh xạ token phiên tới người chơi đang đăng nhập. ClientHandler và các service
+ * tra cứu registry này để xác thực yêu cầu và gắn phiên với kết nối hiện tại.
+ */
 package com.ltm.oanquan.server;
 
 import com.ltm.oanquan.model.Users;
@@ -7,7 +11,7 @@ import java.time.Instant;
 import java.util.Base64;
 import java.util.concurrent.ConcurrentHashMap;
 
-/** In-memory bearer tokens used to authenticate TCP requests and reconnect players. */
+/** Quản lý token đăng nhập ngẫu nhiên có thời hạn, dùng để xác thực request TCP. */
 final class SessionRegistry {
 
     private static final long SESSION_LIFETIME_SECONDS = 12 * 60 * 60;
@@ -15,6 +19,7 @@ final class SessionRegistry {
 
     private final ConcurrentHashMap<String, Session> sessions = new ConcurrentHashMap<>();
 
+    /** Cấp token không thể đoán trước và gắn với người dùng trong 12 giờ. */
     String tao(Users user) {
         byte[] bytes = new byte[32];
         RANDOM.nextBytes(bytes);
@@ -23,10 +28,13 @@ final class SessionRegistry {
         return token;
     }
 
+    /** Tra cứu token; token hết hạn được xóa ngay và trả về {@code null}. */
     Users tim(String token) {
-        if (token == null) return null;
+        if (token == null)
+            return null;
         Session session = sessions.get(token);
-        if (session == null) return null;
+        if (session == null)
+            return null;
         if (Instant.now().isAfter(session.expiresAt)) {
             sessions.remove(token, session);
             return null;
@@ -34,9 +42,13 @@ final class SessionRegistry {
         return session.user;
     }
 
+    /** Thu hồi token khi đăng xuất; gọi với token null là không có tác dụng. */
     void xoa(String token) {
-        if (token != null) sessions.remove(token);
+        if (token != null)
+            sessions.remove(token);
     }
 
-    private record Session(Users user, Instant expiresAt) { }
+    /** Giá trị lưu nội bộ cho mỗi token, gồm chủ sở hữu và thời điểm hết hạn. */
+    private record Session(Users user, Instant expiresAt) {
+    }
 }

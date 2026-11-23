@@ -1,3 +1,7 @@
+/**
+ * Điều phối đăng ký và đăng nhập: kiểm tra dữ liệu đầu vào, gọi DAO tìm/lưu tài khoản
+ * và dùng bộ băm mật khẩu để xác minh thông tin xác thực.
+ */
 package com.ltm.oanquan.server;
 
 import com.ltm.oanquan.common.BusinessException;
@@ -9,12 +13,8 @@ import com.ltm.oanquan.model.Users;
 import java.util.regex.Pattern;
 
 /**
- * AccountService:
- * - Validate dữ liệu đăng ký / đăng nhập.
- * - Gọi UserDao để đọc/ghi tài khoản.
- * - Sử dụng PasswordHasher để băm mật khẩu trước khi lưu.
- *
- * Mục đích: tách logic nghiệp vụ khỏi DAO và khỏi WebSocket/TCP.
+ * Xác thực dữ liệu đăng ký/đăng nhập, băm mật khẩu và điều phối {@link UserDao}.
+ * Lớp này không phụ thuộc giao thức TCP hay WebSocket để có thể dùng chung ở tầng ứng dụng.
  */
 public class AccountService {
 
@@ -24,6 +24,7 @@ public class AccountService {
 
     private final UserDao nguoiDungDao = new UserDao();
 
+    /** Kiểm tra username/password, lưu hash PBKDF2 và trả về model tài khoản mới. */
     public Users dangKy(String tenDangNhap, String matKhau) throws BusinessException {
         if (tenDangNhap == null || !TEN_HOP_LE.matcher(tenDangNhap).matches()) {
             throw new BusinessException(
@@ -43,6 +44,7 @@ public class AccountService {
         }
     }
 
+    /** Xác minh thông tin đăng nhập; lỗi trả về không phân biệt username hay mật khẩu sai. */
     public Users dangNhap(String tenDangNhap, String matKhau) throws BusinessException {
         Users nguoiDung = (tenDangNhap == null) ? null : nguoiDungDao.timTheoTen(tenDangNhap);
         // Dùng cùng thông báo cho tài khoản không tồn tại và mật khẩu sai để tránh dò username.

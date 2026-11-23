@@ -1,3 +1,7 @@
+/**
+ * Đại diện cho một kết nối TCP của client. Lớp đọc từng thông điệp theo giao thức,
+ * chuyển yêu cầu tới bộ xử lý và gửi phản hồi trở lại đúng kết nối.
+ */
 package com.ltm.oanquan.server;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -10,18 +14,23 @@ import java.io.OutputStreamWriter;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 
-/** Adapts the legacy newline-delimited TCP protocol to the shared client handler. */
+/**
+ * Quản lý một socket TCP: đọc từng dòng JSON, chuyển request đến {@link ClientHandler}
+ * và ghi mỗi response thành một dòng UTF-8.
+ */
 final class TcpClientConnection implements Runnable, ClientTransport {
 
     private final Socket socket;
     private final ClientHandler handler;
     private volatile BufferedWriter writer;
 
+    /** Tạo handler dùng chung với adapter WebSocket cho socket vừa được accept. */
     TcpClientConnection(Socket socket, ObjectMapper json, TcpGameServer server) {
         this.socket = socket;
         this.handler = new ClientHandler(json, server, this);
     }
 
+    /** Đọc request đến khi peer đóng kết nối hoặc handler yêu cầu ngừng xử lý. */
     @Override
     public void run() {
         try (BufferedReader reader = new BufferedReader(new InputStreamReader(
@@ -31,7 +40,7 @@ final class TcpClientConnection implements Runnable, ClientTransport {
             writer = out;
             String line;
             while ((line = reader.readLine()) != null) {
-                // Each TCP line is one complete JSON request.
+                // Mỗi dòng TCP chứa trọn một yêu cầu JSON.
                 if (!handler.handleMessage(line)) break;
             }
         } catch (IOException e) {
@@ -46,11 +55,13 @@ final class TcpClientConnection implements Runnable, ClientTransport {
         }
     }
 
+    /** Socket chỉ được xem là gửi được sau khi writer đã tạo và socket còn mở. */
     @Override
     public boolean isOpen() {
         return writer != null && !socket.isClosed() && socket.isConnected();
     }
 
+    /** Ghi nguyên tử một dòng JSON để response không bị xen kẽ giữa các thread. */
     @Override
     public synchronized void sendText(String message) throws IOException {
         if (!isOpen()) throw new IOException("TCP client is disconnected");

@@ -1,4 +1,4 @@
-/* In-match dialogs share the online lobby's paper and lotus decoration. */
+/* Hộp thoại trong trận dùng chung nền giấy và họa tiết hoa sen với sảnh online. */
 .match-dialog.ingame-dialog {
   width: min(560px, 100%);
   max-height: calc(100dvh - 40px);

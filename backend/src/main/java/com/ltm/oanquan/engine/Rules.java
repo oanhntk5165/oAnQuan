@@ -1,8 +1,14 @@
+/**
+ * Bộ luật dùng chung để kiểm tra nước hợp lệ, rải và ăn quân, bù quân, tính điểm,
+ * đổi lượt và kết thúc ván. {@code play} sửa trực tiếp trạng thái truyền vào; hãy
+ * sao chép trạng thái trước nếu cần thử một nước mà không ảnh hưởng ván thật.
+ */
 package com.ltm.oanquan.engine;
 
 import java.util.ArrayList;
 import java.util.List;
 
+/** Sinh nước đi hợp lệ và áp dụng luật rải, ăn, bù quân, tính điểm, đổi lượt, kết thúc ván. */
 public final class Rules {
 
     /** Chốt an toàn chống vòng rải vô hạn (hầu như không bao giờ chạm tới). */

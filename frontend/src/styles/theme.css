@@ -1,3 +1,7 @@
+/*
+ * Khai báo các biến giao diện dùng toàn ứng dụng như màu sắc, font và khoảng cách.
+ * Chỉnh tại đây để đổi theme đồng nhất thay vì sửa từng component.
+ */
 @import url("https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&family=Nunito:wght@400;500;600;700;800;900&display=swap");
 
 /* =========================================================
@@ -42,7 +46,9 @@
    - Đây là phần nền cho mọi component khác.
    ========================================================= */
 * { box-sizing: border-box; }
-html, body { margin: 0; min-width: 360px; min-height: 100vh; height: 100%; background: var(--cream); overflow: hidden; }
+html, body {
+    height: 100%;
+    overflow: hidden;margin: 0; min-width: 360px; min-height: 100vh; height: 100%; background: var(--cream); overflow: hidden; }
 button, input { font: inherit; }
 button { cursor: pointer; }
 button:focus-visible, input:focus-visible { outline: 3px solid rgba(0, 95, 115, .45); outline-offset: 3px; }

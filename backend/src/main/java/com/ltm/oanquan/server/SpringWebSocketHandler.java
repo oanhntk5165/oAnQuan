@@ -1,3 +1,7 @@
+/**
+ * Cầu nối giữa WebSocket của Spring và bộ xử lý giao thức dùng chung. Lớp chuyển
+ * thông điệp nhận được tới ClientHandler và dọn phiên ứng dụng khi socket đóng.
+ */
 package com.ltm.oanquan.server;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -12,7 +16,10 @@ import org.springframework.web.socket.handler.ConcurrentWebSocketSessionDecorato
 import java.io.IOException;
 import java.util.concurrent.ConcurrentHashMap;
 
-/** Adapts Spring WebSocket sessions to the shared JSON request handler. */
+/**
+ * Adapter Spring WebSocket: mỗi session có một {@link ClientHandler} dùng chung
+ * với TCP để xác thực và xử lý cùng giao thức JSON.
+ */
 @Component
 final class SpringWebSocketHandler extends TextWebSocketHandler {
 
@@ -20,11 +27,13 @@ final class SpringWebSocketHandler extends TextWebSocketHandler {
     private final TcpGameServer application;
     private final ConcurrentHashMap<String, ClientHandler> clients = new ConcurrentHashMap<>();
 
+    /** Nhận mapper và server dùng chung để tạo handler cho từng kết nối mới. */
     SpringWebSocketHandler(ObjectMapper json, TcpGameServer application) {
         this.json = json;
         this.application = application;
     }
 
+    /** Tạo transport an toàn và gắn client handler vào WebSocket session. */
     @Override
     public void afterConnectionEstablished(WebSocketSession session) {
         WebSocketSession safeSession = new ConcurrentWebSocketSessionDecorator(
@@ -44,6 +53,7 @@ final class SpringWebSocketHandler extends TextWebSocketHandler {
         clients.put(session.getId(), new ClientHandler(json, application, transport));
     }
 
+    /** Chuyển mỗi text frame JSON đến handler; đóng kết nối nếu request vượt giới hạn. */
     @Override
     protected void handleTextMessage(WebSocketSession session, TextMessage message) throws IOException {
         ClientHandler client = clients.get(session.getId());
@@ -52,6 +62,7 @@ final class SpringWebSocketHandler extends TextWebSocketHandler {
         }
     }
 
+    /** Từ chối binary frame vì giao thức ứng dụng chỉ nhận JSON dạng text. */
     @Override
     protected void handleBinaryMessage(WebSocketSession session, BinaryMessage message) {
         try {
@@ -61,17 +72,20 @@ final class SpringWebSocketHandler extends TextWebSocketHandler {
         }
     }
 
+    /** Dọn handler sau khi peer đóng session và cập nhật trạng thái trận đấu. */
     @Override
     public void afterConnectionClosed(WebSocketSession session, CloseStatus status) {
         disconnect(session);
     }
 
+    /** Thông báo lỗi transport cho game service rồi đóng session nếu vẫn còn mở. */
     @Override
     public void handleTransportError(WebSocketSession session, Throwable exception) throws IOException {
         disconnect(session);
         if (session.isOpen()) session.close(CloseStatus.SERVER_ERROR);
     }
 
+    /** Dọn client handler và báo game service xử lý trạng thái mất kết nối. */
     private void disconnect(WebSocketSession session) {
         ClientHandler client = clients.remove(session.getId());
         if (client != null) client.disconnect();
