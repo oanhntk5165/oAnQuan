@@ -17,7 +17,6 @@ oAnQuan/
 ├── backend/
 │   ├── database/
 │   │   ├── schema.sql             # Tạo/cập nhật database và các bảng
-│   │   └── community-chat.sql     # Tạo riêng bảng chat cộng đồng
 │   ├── src/main/java/com/ltm/oanquan/
 │   │   ├── common/                # Lỗi nghiệp vụ và băm mật khẩu
 │   │   ├── dao/                   # JDBC/MySQL
@@ -128,13 +127,7 @@ $env:OANQUAN_DB_USER="oanquan_app"
 $env:OANQUAN_DB_PASSWORD="mat_khau_moi"
 ```
 
-Để dùng tài khoản MySQL hiện tại, thay `OANQUAN_DB_USER` bằng tài khoản thực tế và `OANQUAN_DB_PASSWORD` bằng mật khẩu đang dùng.
-
-Nếu tài khoản ứng dụng không có quyền `CREATE TABLE`, chạy trước:
-
-```powershell
-mysql -u root -p oanquan < database\community-chat.sql
-```
+Để dùng tài khoản MySQL hiện tại, thay `OANQUAN_DB_USER` bằng tài khoản thực tế và `OANQUAN_DB_PASSWORD` bằng mật khẩu đang dùng. Tài khoản cần quyền tạo bảng chat cộng đồng khi tính năng này được truy cập lần đầu.
 
 ## Chạy backend
 
@@ -457,9 +450,33 @@ Kết nối tới `localhost:5050`, gửi từng dòng JSON:
 - **Unknown database/Table:** chạy lại `backend/database/schema.sql` và kiểm tra database đang cấu hình.
 - **Không thể bind cổng:** đổi `SERVER_PORT` hoặc `OANQUAN_TCP_PORT` khi cổng 8080/5050 đang được ứng dụng khác dùng.
 - **Frontend không kết nối được:** kiểm tra backend đã chạy, `VITE_WS_URL` đúng và firewall cho phép cổng WebSocket.
-- **Không gửi được chat cộng đồng:** chạy `community-chat.sql` hoặc cấp quyền `CREATE TABLE` cho tài khoản backend.
+- **Không gửi được chat cộng đồng:** kiểm tra tài khoản backend có quyền `CREATE TABLE` và bảng `users` đã được tạo.
 - **Session/token mất:** khởi động lại backend sẽ xóa session trong bộ nhớ; đăng nhập lại từ frontend.
 
-## Tình trạng mã nguồn hiện tại
+## Sự kiện trận đấu và chat
 
-Repository đang có một số file bị di chuyển/refactor và không nên coi thư mục `oAnQuan/.idea` là module ứng dụng. Khi build Maven, nguồn chuẩn là `backend/src/main/java/...`; source tree mới ngoài thư mục Java hiện không chứa class chạy chính. Dọn hoặc hoàn tất các rename trong Git trước khi viết package mới để tránh trùng lớp và nhầm cấu trúc.
+Sự kiện chính gồm `room_waiting`, `matchmaking_queued`, `match_found`, `match_started`, `state`, `chat`, `player_disconnected`, `player_reconnected` và `match_ended`. Payload `state` có bàn 12 ô (`dan`, `quan`), điểm, người đến lượt, thời gian còn lại, số lần bỏ lượt, mã trận và kết quả nếu đã kết thúc. `match_detail` trả metadata cùng danh sách nước đi và trạng thái bàn sau mỗi nước.
+
+### Chat cộng đồng
+
+Chat dùng cùng kết nối WebSocket của ứng dụng, độc lập với chat trong trận.
+
+- `community_history`: yêu cầu đăng nhập; trả `messages` (tối đa 50 tin cũ đến mới), `hasMore`. Truyền `before` bằng ID đầu trang để lấy trang cũ hơn.
+- `community_send`: yêu cầu đăng nhập; nhận `content`, trả tin đã lưu. Server tự lấy ID/tên người gửi từ phiên đăng nhập.
+- Sự kiện `community_message`: phát đến các kết nối đã đăng nhập sau khi ghi MySQL thành công. Các ID tin nhắn được truyền dưới dạng chuỗi để không mất độ chính xác trong JavaScript.
+- Nội dung không được rỗng, tối đa 500 đơn vị UTF-16 (cùng cách đếm `maxLength` trên frontend); mỗi tài khoản gửi tối đa 1 tin/giây, kể cả mở nhiều kết nối trên cùng backend.
+
+DAO tạo bảng `community_messages` khi chat được truy cập lần đầu, vì vậy tài khoản MySQL cần quyền tạo bảng. Bảng `users` phải được tạo trước. `username` lưu tên người gửi tại thời điểm gửi tin.
+
+Thời gian lưu dưới dạng Unix milliseconds và truyền ISO UTC. Giao diện hiển thị giờ địa phương. Lịch sử chưa có cơ chế tự xóa; giới hạn tần suất hiện nằm trong bộ nhớ của một tiến trình backend và đặt lại khi khởi động lại.
+
+Sau khi cập nhật mã, khởi động lại backend và frontend. Kiểm tra với hai tài khoản: gửi tin, đóng/mở chat, tải lại trang, ngắt/kết nối lại mạng và cuộn lên qua 50 tin. Chat cộng đồng không xuất hiện trong trận bot, hai người hoặc đấu hạng, cũng như khi đang mở bảng thiết lập chế độ chơi.
+
+## Ghi chú triển khai
+
+- Phòng, token và trận đang chạy chỉ lưu trong bộ nhớ; khởi động lại server sẽ kết thúc các phiên này. Lịch sử trận đã hoàn tất vẫn lưu trong MySQL.
+- Ghép trận hiện ghép hai người đang chờ theo thứ tự vào hàng; rating dùng để cập nhật kết quả và xếp hạng, chưa giới hạn khoảng rating khi ghép.
+- Số người trực tuyến đếm tài khoản đã đăng nhập có kết nối TCP/WebSocket đang mở; nhiều kết nối của cùng tài khoản chỉ tính một người.
+- Chỉ người tham gia trận xem được chi tiết và chat của trận đó.
+- TCP và WebSocket không tự mã hóa dữ liệu; chỉ triển khai qua mạng tin cậy hoặc đặt sau lớp TLS khi truy cập qua Internet.
+- Backend cung cấp WebSocket qua Spring Boot cho frontend React; TCP JSON Lines vẫn được giữ cho client cũ.
