@@ -13,6 +13,16 @@ CREATE TABLE IF NOT EXISTS users (
     INDEX idx_users_points (points DESC, rating DESC)
 ) ENGINE=InnoDB;
 
+CREATE TABLE IF NOT EXISTS community_messages (
+    id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    username VARCHAR(255) NOT NULL,
+    content VARCHAR(500) NOT NULL,
+    sent_at_ms BIGINT NOT NULL,
+    CONSTRAINT fk_community_messages_user
+        FOREIGN KEY (user_id) REFERENCES users(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 CREATE TABLE IF NOT EXISTS matches (
     id               BIGINT AUTO_INCREMENT PRIMARY KEY,
     player1_id       BIGINT NOT NULL,
@@ -51,17 +61,6 @@ CREATE TABLE IF NOT EXISTS match_moves (
     CONSTRAINT fk_moves_match FOREIGN KEY (match_id) REFERENCES matches(id)
 ) ENGINE=InnoDB;
 
-CREATE TABLE IF NOT EXISTS chat_messages (
-    id        BIGINT AUTO_INCREMENT PRIMARY KEY,
-    match_id  BIGINT NOT NULL,
-    sender_id BIGINT NOT NULL,
-    content   VARCHAR(500) NOT NULL,
-    sent_at   TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT fk_chat_match FOREIGN KEY (match_id) REFERENCES matches(id),
-    CONSTRAINT fk_chat_sender FOREIGN KEY (sender_id) REFERENCES users(id),
-    INDEX idx_chat_match (match_id, sent_at)
-) ENGINE=InnoDB;
-
 CREATE TABLE IF NOT EXISTS schema_metadata (
     schema_key   VARCHAR(64) PRIMARY KEY,
     schema_value VARCHAR(255) NOT NULL
@@ -91,6 +90,20 @@ BEGIN
         WHERE mode = 'RANKED' AND ended_at IS NOT NULL AND result IS NOT NULL
         ORDER BY started_at, id;
     DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_done = TRUE;
+
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.KEY_COLUMN_USAGE
+        WHERE TABLE_SCHEMA = DATABASE()
+          AND TABLE_NAME = 'community_messages'
+          AND COLUMN_NAME = 'user_id'
+          AND REFERENCED_TABLE_SCHEMA = DATABASE()
+          AND REFERENCED_TABLE_NAME = 'users'
+          AND REFERENCED_COLUMN_NAME = 'id'
+    ) THEN
+        ALTER TABLE community_messages
+            ADD CONSTRAINT fk_community_messages_user
+            FOREIGN KEY (user_id) REFERENCES users(id);
+    END IF;
 
     IF NOT EXISTS (
         SELECT 1 FROM information_schema.columns
