@@ -257,7 +257,7 @@ Chat dùng cùng kết nối WebSocket của ứng dụng, độc lập với ch
 - Sự kiện `community_message`: phát đến các kết nối đã đăng nhập sau khi ghi MySQL thành công. Các ID tin nhắn được truyền dưới dạng chuỗi để không mất độ chính xác trong JavaScript.
 - Nội dung không được rỗng, tối đa 500 đơn vị UTF-16 (cùng cách đếm `maxLength` trên frontend); mỗi tài khoản gửi tối đa 1 tin/giây, kể cả mở nhiều kết nối trên cùng backend.
 
-DAO tạo bảng `community_messages` bằng `CREATE TABLE IF NOT EXISTS` khi chat được truy cập lần đầu. Nếu tài khoản MySQL của ứng dụng không có quyền CREATE, chạy `community-chat.sql` trên database đang dùng trước khi khởi động backend. Không cần thay đổi bảng hoặc dữ liệu cũ.
+DAO tạo bảng `community_messages` kèm khóa ngoại `user_id → users.id` bằng `CREATE TABLE IF NOT EXISTS` khi chat được truy cập lần đầu. Bảng `users` phải tồn tại trước. Với database đã có bảng chat, chạy `community-chat.sql` trên database đang dùng trước khi khởi động backend để bổ sung khóa ngoại; script có thể chạy lại và cần quyền ALTER nếu bảng chưa có khóa ngoại. Nếu tài khoản MySQL của ứng dụng không có quyền CREATE, cũng cần tạo bảng trước bằng script này. Nếu dữ liệu cũ có `user_id` không tồn tại trong `users`, cần xử lý các bản ghi đó trước khi thêm khóa ngoại; script không tự xóa dữ liệu. Khóa ngoại chặn xóa tài khoản đang có tin nhắn. `username` lưu tên người gửi tại thời điểm gửi tin.
 
 Thời gian lưu dưới dạng Unix milliseconds và truyền ISO UTC. Giao diện hiển thị giờ địa phương. Lịch sử chưa có cơ chế tự xóa; giới hạn tần suất hiện nằm trong bộ nhớ của một tiến trình backend và đặt lại khi khởi động lại.
 
