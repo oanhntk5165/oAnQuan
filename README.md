@@ -1,13 +1,13 @@
 ﻿# Ô Ăn Quan
 
-Ứng dụng chơi Ô Ăn Quan trực tuyến và tại chỗ, gồm giao diện React, backend Spring Boot, MySQL và hai loại kết nối: WebSocket dành cho web và TCP JSON Lines dành cho client dòng lệnh.
+Ứng dụng chơi Ô Ăn Quan trực tuyến và tại chỗ, gồm giao diện React, backend Spring Boot, MySQL kết nối WebSocket dành cho web.
 
 ## Công nghệ
 
 - Frontend: React 18, Vite 8
 - Backend: Java 17, Spring Boot 3.4.5
 - Cơ sở dữ liệu: MySQL 8 và JDBC
-- Giao thức: WebSocket bằng Spring và TCP JSON Lines
+- Giao thức: WebSocket bằng Spring
 - Tài liệu API: các action JSON được định tuyến qua `ClientHandler`
 
 ## Cấu trúc dự án
@@ -120,7 +120,7 @@ Backend đọc cấu hình theo thứ tự:
 Không commit mật khẩu vào repository. Trên Windows PowerShell:
 
 ```powershell
-cd d:\HaiThanh\oAnQuan\oAnQuan\backend
+cd backend
 
 $env:OANQUAN_DB_URL="jdbc:mysql://localhost:3306/oanquan?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"
 $env:OANQUAN_DB_USER="oanquan_app"
@@ -132,7 +132,7 @@ $env:OANQUAN_DB_PASSWORD="mat_khau_moi"
 ## Chạy backend
 
 ```powershell
-cd d:\HaiThanh\oAnQuan\oAnQuan\backend
+cd backend
 .\mvnw.cmd spring-boot:run
 ```
 
@@ -141,7 +141,6 @@ Backend mặc định mở:
 | Dịch vụ | Cổng mặc định | Cấu hình |
 |---|---:|---|
 | WebSocket/Spring | 8080 | `SERVER_PORT` |
-| TCP JSON Lines | 5050 | `oanquan.tcp.port` hoặc `OANQUAN_TCP_PORT` |
 
 Ví dụ thay cổng khi khởi động:
 
@@ -171,7 +170,7 @@ Giữ cửa sổ backend mở. Khởi động lại backend sẽ xóa session/to
 Mở terminal khác:
 
 ```powershell
-cd d:\HaiThanh\oAnQuan\oAnQuan\frontend
+cd frontend
 npm install
 npm run dev
 ```
@@ -280,7 +279,7 @@ Giao diện React được ghép tại `frontend/src/app/App.jsx`. Khi đọc m�
 Backend:
 
 ```powershell
-cd d:\HaiThanh\oAnQuan\oAnQuan\backend
+cd backend
 .\mvnw.cmd test
 .\mvnw.cmd package
 java -jar target\oanquan-1.0.jar
@@ -289,7 +288,7 @@ java -jar target\oanquan-1.0.jar
 Frontend:
 
 ```powershell
-cd d:\HaiThanh\oAnQuan\oAnQuan\frontend
+cd frontend
 npm run build
 npm run preview
 ```
@@ -476,7 +475,7 @@ Sau khi cập nhật mã, khởi động lại backend và frontend. Kiểm tra 
 
 - Phòng, token và trận đang chạy chỉ lưu trong bộ nhớ; khởi động lại server sẽ kết thúc các phiên này. Lịch sử trận đã hoàn tất vẫn lưu trong MySQL.
 - Ghép trận hiện ghép hai người đang chờ theo thứ tự vào hàng; rating dùng để cập nhật kết quả và xếp hạng, chưa giới hạn khoảng rating khi ghép.
-- Số người trực tuyến đếm tài khoản đã đăng nhập có kết nối TCP/WebSocket đang mở; nhiều kết nối của cùng tài khoản chỉ tính một người.
+- Số người trực tuyến đếm tài khoản đã đăng nhập có kết nối WebSocket đang mở; nhiều kết nối của cùng tài khoản chỉ tính một người.
 - Chỉ người tham gia trận xem được chi tiết và chat của trận đó.
-- TCP và WebSocket không tự mã hóa dữ liệu; chỉ triển khai qua mạng tin cậy hoặc đặt sau lớp TLS khi truy cập qua Internet.
-- Backend cung cấp WebSocket qua Spring Boot cho frontend React; TCP JSON Lines vẫn được giữ cho client cũ.
+- WebSocket không tự mã hóa dữ liệu; chỉ triển khai qua mạng tin cậy hoặc đặt sau lớp TLS khi truy cập qua Internet.
+- Backend cung cấp WebSocket qua Spring Boot cho frontend React.
