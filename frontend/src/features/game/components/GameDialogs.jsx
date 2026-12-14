@@ -1,8 +1,5 @@
-/**
- * Tập hợp các hộp thoại hướng dẫn, tạm dừng, xác nhận và kết quả trận. Trạng thái
- * mở/đóng cùng hành động xác nhận đều do component cha truyền xuống để các hộp thoại
- * không tự thay đổi luật chơi hoặc gửi yêu cầu ngoài luồng chung.
- */
+/* Hiển thị các hộp thoại hướng dẫn, tạm dừng và xác nhận thao tác. */
+
 import Icon from "../../../shared/components/Icon.jsx";
 import MatchResult from "./MatchResult.jsx";
 
@@ -204,7 +201,7 @@ export default function GameDialogs({
           </section>
         </div>
       )}
-      {/* Chỉ hiện kết quả sau khi animation nước cuối hoàn tất. */}
+      
       {board.gameOver && !isAnimating && (isSoloGame || board.mode === "RANKED") && (
         <MatchResult
           board={board}

@@ -1,3 +1,5 @@
+/* Kiểm thử trao đổi thông điệp giữa Client và Server qua TCP. */
+
 package com.ltm.oanquan.server;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -13,7 +15,7 @@ import java.nio.charset.StandardCharsets;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-/** Smoke test giao thức TCP newline-delimited và envelope lỗi JSON. */
+
 class TcpProtocolTest {
 
     @Test

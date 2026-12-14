@@ -1,7 +1,5 @@
-/**
- * Nơi tập trung nạp cấu hình kết nối JDBC và mở kết nối MySQL. Các DAO gọi lớp này
- * để dùng chung một cách đọc cấu hình và không tự tạo thông tin kết nối riêng.
- */
+/* Đọc cấu hình và tạo kết nối JDBC đến cơ sở dữ liệu. */
+
 package com.ltm.oanquan.dao;
 
 import java.io.FileInputStream;
@@ -16,9 +14,7 @@ import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.util.Properties;
 
-/**
- * Nạp cấu hình JDBC một lần (tài nguyên, file ngoài, rồi biến môi trường) và mở kết nối MySQL.
- */
+
 public final class DatabaseConnection {
 
     private static Properties cauHinh;
@@ -26,16 +22,16 @@ public final class DatabaseConnection {
     private DatabaseConnection() {
     }
 
-    /** Nạp một lần theo thứ tự classpath, file dự án, rồi biến môi trường ưu tiên cao nhất. */
-    private static synchronized Properties layCauHinh() {
+    
+    private static synchronized Properties getConfiguration() {
         if (cauHinh == null) {
             Properties p = new Properties();
-            napTuTaiNguyen(p, "application.properties");
-            napTuFile(p, Path.of("src", "main", "resources", "application.properties"));
-            // Môi trường triển khai: biến môi trường ghi đè file cấu hình (không để mật khẩu thật trong mã nguồn)
-            ghiDeTuMoiTruong(p, "url", "OANQUAN_DB_URL");
-            ghiDeTuMoiTruong(p, "user", "OANQUAN_DB_USER");
-            ghiDeTuMoiTruong(p, "password", "OANQUAN_DB_PASSWORD");
+            loadFromResource(p, "application.properties");
+            loadFromFile(p, Path.of("src", "main", "resources", "application.properties"));
+            
+            overrideFromEnvironment(p, "url", "OANQUAN_DB_URL");
+            overrideFromEnvironment(p, "user", "OANQUAN_DB_USER");
+            overrideFromEnvironment(p, "password", "OANQUAN_DB_PASSWORD");
 
             if (p.getProperty("url") == null || p.getProperty("user") == null
                     || p.getProperty("password") == null) {
@@ -47,15 +43,15 @@ public final class DatabaseConnection {
         return cauHinh;
     }
 
-    /** Chỉ ghi đè cấu hình khi biến môi trường được đặt giá trị không rỗng. */
-    private static void ghiDeTuMoiTruong(Properties properties, String key, String envName) {
+    
+    private static void overrideFromEnvironment(Properties properties, String key, String envName) {
         String value = System.getenv(envName);
         if (value != null && !value.isBlank())
             properties.setProperty(key, value);
     }
 
-    /** Đọc application.properties từ classpath theo UTF-8 nếu tài nguyên tồn tại. */
-    private static void napTuTaiNguyen(Properties properties, String fileName) {
+    
+    private static void loadFromResource(Properties properties, String fileName) {
         try (InputStream in = DatabaseConnection.class.getClassLoader().getResourceAsStream(fileName)) {
             if (in != null)
                 properties.load(new InputStreamReader(in, StandardCharsets.UTF_8));
@@ -64,8 +60,8 @@ public final class DatabaseConnection {
         }
     }
 
-    /** Đọc file cấu hình trong workspace; giá trị file này ghi đè tài nguyên classpath. */
-    private static void napTuFile(Properties properties, Path file) {
+    
+    private static void loadFromFile(Properties properties, Path file) {
         if (!Files.exists(file))
             return;
         try (InputStream in = new FileInputStream(file.toFile());
@@ -76,9 +72,9 @@ public final class DatabaseConnection {
         }
     }
 
-    /** Mở connection mới; caller chịu trách nhiệm đóng bằng try-with-resources. */
-    public static Connection layKetNoi() throws SQLException {
-        Properties p = layCauHinh();
+    
+    public static Connection getConnection() throws SQLException {
+        Properties p = getConfiguration();
         return DriverManager.getConnection(
                 p.getProperty("url"), p.getProperty("user"), p.getProperty("password"));
     }

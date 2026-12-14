@@ -1,7 +1,5 @@
-/*
- * Kiểu giao diện cho hộp thoại thiết lập ván local: kích thước, bố cục, nút và
- * nội dung chọn tên người chơi/người đi trước. Tệp này được nạp cùng style chung.
- */
+/* Định dạng giao diện thiết lập trận chơi trên cùng thiết bị. */
+
 .local-setup-backdrop { padding: 24px; overflow: hidden; background: #343a23a6; backdrop-filter: blur(7px); }
 .match-dialog.local-setup-card {
   --local-unit: min(.68px, calc((100vw - 64px) / 1500), calc((100dvh - 80px) / 1180));

@@ -1,8 +1,5 @@
-/* =========================================================
-   9) SUB-PAGES / PROFILE, HISTORY, LEADERBOARD, GUIDE
-   - Trang hồ sơ người chơi, lịch sử trận, bảng xếp hạng, hướng dẫn.
-   - Nếu cần sửa style riêng cho từng tab, tìm theo comment này.
-   ========================================================= */
+/* Định dạng các trang chức năng của ứng dụng. */
+
 .leaderboard-page { width: min(1000px,100%); margin: 0 auto; padding: 42px 0; }
 .leaderboard-page h1 { margin: 12px 0 6px; color: var(--forest); font: 900 clamp(30px,4vw,44px) "Nunito",sans-serif; }
 .leaderboard-page>p { margin: 0 0 24px; color: var(--muted); font-size: 13px; }

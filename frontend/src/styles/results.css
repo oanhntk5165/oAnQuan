@@ -1,7 +1,5 @@
-/*
- * Kiểu trình bày màn hình kết quả và thống kê trận, gồm thẻ điểm, biểu tượng
- * thắng/thua/hòa và các nút chơi lại hoặc quay về.
- */
+/* Định dạng giao diện kết quả trận đấu. */
+
 .result-backdrop { background: #343a2370; padding: 20px; }
 .match-result {
   position: relative;
@@ -29,7 +27,7 @@
 .result-scoreboard { position: absolute; top: 66%; left: 16%; width: 68%; height: 14%; display: grid; grid-template-columns: 1.5fr 1fr .35fr 1fr 1.5fr; align-items: center; gap: 2%; padding: 0 2.6%; border: 2px solid #ffc548; border-radius: 999px; background: linear-gradient(#fffcf0, #fff3cf); box-shadow: inset 0 2px 0 white, 0 4px 3px #8d744855; text-align: center; }
 .result-player { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 4% 5%; border: 2px solid #b1d36b; border-radius: 999px; background: linear-gradient(#edf4c5, #e1efb0); font-size: 1.65cqw; font-weight: 900; }
 .result-player-wrap { position: relative; min-width: 0; }
-/* Hình vương miện đã nghiêng trái và có sẵn lề trong suốt quanh ảnh. */
+
 .result-crown { position: absolute; z-index: 1; left: -26%; bottom: 100%; width: 64%; height: auto; transform: translateY(28%); pointer-events: none; }
 .result-lose .result-crown { left: auto; right: -26%; transform: translateY(28%) scaleX(-1); }
 .result-scoreboard strong { font-size: 4.6cqw; line-height: 1; font-weight: 900; }

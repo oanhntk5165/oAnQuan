@@ -1,3 +1,5 @@
+/* Kiểm thử cách tính kết quả trận đấu. */
+
 package com.ltm.oanquan.game.service;
 
 import com.ltm.oanquan.engine.GameState;
@@ -6,7 +8,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-/** Kiểm tra kết quả trận và phân biệt cập nhật ranked với mode không xếp hạng. */
+
 class MatchResultServiceTest {
 
     private final MatchResultService matchResultService =

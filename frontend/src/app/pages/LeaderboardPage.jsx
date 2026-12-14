@@ -1,7 +1,5 @@
-/**
- * Trang bảng xếp hạng: trình bày danh sách người chơi theo thứ tự backend trả về,
- * kèm điểm và bậc hạng để người dùng so sánh thành tích.
- */
+/* Hiển thị bảng xếp hạng người chơi. */
+
 import { SubPageHeader } from "../../shared/components/AppChrome.jsx";
 
 export default function LeaderboardPage({ players = [], currentUsername, onBack }) {

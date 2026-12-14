@@ -1,8 +1,5 @@
-/**
- * Hiển thị các nút thao tác trong trận như hướng dẫn, đầu hàng hoặc thoát trận.
- * Component chỉ trình bày và gọi callback được truyền vào; kiểm tra điều kiện và
- * gửi lệnh được giữ ở lớp điều phối trận.
- */
+/* Hiển thị các nút điều khiển trong trận đấu. */
+
 import Icon from "../../../shared/components/Icon.jsx";
 
 export default function GameControls({

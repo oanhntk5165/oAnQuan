@@ -1,7 +1,5 @@
-/**
- * Lưu và đọc tin nhắn trong bảng {@code community_messages}. Mỗi tin được ánh xạ
- * thành {@link CommunityMessage} để service phát lại cho các client.
- */
+/* Lưu và truy vấn tin nhắn cộng đồng trong cơ sở dữ liệu. */
+
 package com.ltm.oanquan.dao;
 
 import com.ltm.oanquan.model.CommunityMessage;
@@ -10,14 +8,9 @@ import java.sql.*;
 import java.time.Instant;
 import java.util.*;
 
-/**
- * Lưu và đọc tin nhắn cộng đồng trong bảng {@code community_messages}.
- * Khởi tạo bảng theo nhu cầu để tính năng chat không phụ thuộc dữ liệu của trận đấu.
- */
 public class CommunityChatDao {
     private volatile boolean initialized;
 
-    /** Tạo bảng một lần trên mỗi instance trước thao tác dữ liệu đầu tiên. */
     private synchronized void initialize(Connection connection) throws SQLException {
         if (initialized) return;
         try (Statement statement = connection.createStatement()) {
@@ -36,10 +29,9 @@ public class CommunityChatDao {
         initialized = true;
     }
 
-    /** Lưu tin nhắn và trả về model có ID cùng thời điểm gửi được gán bởi DAO. */
     public CommunityMessage insert(long userId, String username, String content) {
         long now = System.currentTimeMillis();
-        try (Connection connection = DatabaseConnection.layKetNoi()) {
+        try (Connection connection = DatabaseConnection.getConnection()) {
             initialize(connection);
             try (PreparedStatement statement = connection.prepareStatement(
                     "INSERT INTO community_messages(user_id,username,content,sent_at_ms) VALUES(?,?,?,?)",
@@ -58,9 +50,8 @@ public class CommunityChatDao {
         } catch (SQLException e) { throw new DaoException("Cannot save community message", e); }
     }
 
-    /** Đọc trang tin nhắn có ID nhỏ hơn cursor, mới nhất trước; service quyết định thứ tự hiển thị. */
     public List<CommunityMessage> history(long before, int limit) {
-        try (Connection connection = DatabaseConnection.layKetNoi()) {
+        try (Connection connection = DatabaseConnection.getConnection()) {
             initialize(connection);
             try (PreparedStatement statement = connection.prepareStatement(
                     "SELECT * FROM community_messages WHERE id < ? ORDER BY id DESC LIMIT ?")) {

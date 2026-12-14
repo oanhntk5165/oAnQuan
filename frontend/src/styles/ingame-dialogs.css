@@ -1,4 +1,5 @@
-/* Hộp thoại trong trận dùng chung nền giấy và họa tiết hoa sen với sảnh online. */
+/* Định dạng các hộp thoại trong trận đấu. */
+
 .match-dialog.ingame-dialog {
   width: min(560px, 100%);
   max-height: calc(100dvh - 40px);

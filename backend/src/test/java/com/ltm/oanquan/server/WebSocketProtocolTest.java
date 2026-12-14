@@ -1,3 +1,5 @@
+/* Kiểm thử trao đổi thông điệp qua WebSocket. */
+
 package com.ltm.oanquan.server;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -22,7 +24,7 @@ import java.util.concurrent.TimeUnit;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Kiểm tra các endpoint WebSocket và xác nhận TCP cũ vẫn chạy song song. */
+
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = "oanquan.tcp.port=0")
 class WebSocketProtocolTest {

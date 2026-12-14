@@ -1,15 +1,10 @@
-/**
- * Chứa dữ liệu và quy tắc phân bậc người chơi, gồm cách xác định bậc từ điểm và
- * cách lấy tên bậc để hiển thị trên hồ sơ, bảng xếp hạng và màn hình ghép trận.
- */
+/* Định nghĩa bậc hạng và quy tắc thay đổi điểm xếp hạng. */
+
 package com.ltm.oanquan.ranking;
 
 import com.ltm.oanquan.engine.GameState;
 
-/**
- * Quy tắc xếp hạng: suy ra cấp/bậc hiển thị từ điểm và tính số điểm được cộng hoặc trừ.
- * Đây là logic nghiệp vụ; điểm gốc của người chơi được lưu trong bảng {@code users}.
- */
+
 public final class Ranking {
 
     public static final int DIEM_MOI_CAP = 10;
@@ -23,28 +18,28 @@ public final class Ranking {
 
     private Ranking() { }
 
-    /** Cấp chạy từ 1 đến 10 trong mỗi bậc; Cao thủ giữ cấp 10 khi vượt 600 điểm. */
-    public static int capDo(int points) {
+    
+    public static int levelForPoints(int points) {
         int normalized = Math.max(0, points);
         if (normalized >= DIEM_MOI_BAC * TEN_BAC.length) return 10;
         return (normalized % DIEM_MOI_BAC) / DIEM_MOI_CAP + 1;
     }
 
-    /** Bậc bắt đầu từ 0 và được xác định bởi tổng điểm rank. */
-    public static int bac(int points) {
+    
+    public static int tier(int points) {
         return Math.min(Math.max(0, points) / DIEM_MOI_BAC, TEN_BAC.length - 1);
     }
 
-    public static String tenBac(int bac) {
-        return TEN_BAC[Math.max(0, Math.min(bac, TEN_BAC.length - 1))];
+    public static String tierName(int tier) {
+        return TEN_BAC[Math.max(0, Math.min(tier, TEN_BAC.length - 1))];
     }
 
-    /** Điểm thay đổi theo bậc trước trận; người chơi không thể bị trừ xuống dưới 0. */
-    public static int thayDoiDiem(int points, GameState.Outcome outcome, int player) {
+    
+    public static int changePoints(int points, GameState.Outcome outcome, int player) {
         if (player < 0 || player > 1) {
             throw new IllegalArgumentException("Người chơi không hợp lệ");
         }
-        int tier = bac(points);
+        int tier = tier(points);
         int delta;
         if (outcome == GameState.Outcome.DRAW) {
             delta = DIEM_HOA[tier];

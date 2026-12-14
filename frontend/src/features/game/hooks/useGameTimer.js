@@ -1,11 +1,8 @@
-/**
- * Theo dõi thời gian còn lại của lượt chơi và báo máy chủ khi hết giờ. Đồng hồ được
- * đồng bộ lại khi lượt thay đổi và dừng trong các trạng thái như tạm dừng hoặc đang
- * phát hoạt ảnh chuyển lượt.
- */
+/* Quản lý thời gian đếm ngược và xử lý khi hết giờ lượt chơi. */
+
 import { useEffect, useRef, useState } from "react";
 
-// Đồng hồ mỗi lượt: lấy ms từ server hoặc 20 giây local, tạm dừng theo UI.
+
 export default function useGameTimer({
   board,
   gamePaused,
@@ -17,7 +14,7 @@ export default function useGameTimer({
   const secondsRef = useRef(20);
   const timeoutSentRef = useRef(false);
 
-  // Khởi tạo lại thời gian khi đổi lượt hoặc bắt đầu ván khác.
+  
   useEffect(() => {
     let remainingSeconds = 20;
     timeoutSentRef.current = false;
@@ -28,7 +25,7 @@ export default function useGameTimer({
     setLocalSeconds(remainingSeconds);
   }, [board.mode, board.turn, board.gameOver, board.matchId]);
 
-  // Interval chỉ chạy khi có thể thao tác; hết giờ LOCAL thì tự thực hiện nước.
+  
   useEffect(() => {
     if (
       board.mode === "BOT" ||

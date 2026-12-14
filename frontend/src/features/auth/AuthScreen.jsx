@@ -1,18 +1,16 @@
-/**
- * Màn hình đăng nhập và đăng ký: quản lý nội dung biểu mẫu, kiểm tra dữ liệu cơ bản
- * rồi chuyển yêu cầu xác thực cho lớp ứng dụng xử lý.
- */
+/* Hiển thị và xử lý giao diện đăng nhập, đăng ký. */
+
 import { useState } from "react";
 import Icon from "../../shared/components/Icon.jsx";
 
 export default function AuthScreen({ connected, connectionIssue, onAuthenticate }) {
-  // formMode quyết định đăng nhập/đăng ký; form giữ thông tin nhập cho lần gửi tiếp theo.
+  
   const [formMode, setFormMode] = useState("login");
   const [form, setForm] = useState({ username: "", password: "" });
   const [busy, setBusy] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
-  // Xử lý gửi form đăng nhập/đăng ký
+  
   async function submit(event) {
     event.preventDefault();
     if (busy || !connected) return;

@@ -1,8 +1,5 @@
-/* =========================================================
-   14) PROFILE / HỒ SƠ NGƯỜI CHƠI
-   - Khung hồ sơ, ảnh đại diện, tên, điểm, cấp bậc và bảng thống kê đấu hạng.
-   - Ghi đè phần hồ sơ trong pages.css; chỉnh tại đây để đổi khung profile.svg và thanh tỷ lệ thắng.
-   ========================================================= */
+/* Định dạng giao diện thông tin cá nhân. */
+
 .profile-page { width: min(548px, 100%); margin: 0 auto; padding: 18px 0 28px; color: #095728; font-family: "Nunito", sans-serif; }
 .profile-identity-card { position: relative; isolation: isolate; width: min(410px, 100%); height: 218px; margin: 0 auto 16px; padding: 99px 22px 24px; display: flex; flex-direction: column; align-items: center; text-align: center; }
 .profile-frame { position: absolute; z-index: -1; inset: 10px -5px 0; width: calc(100% + 10px); height: 218px; pointer-events: none; }
@@ -44,5 +41,3 @@
   .profile-result i { width: 28px; height: 28px; }
   .profile-win-rate { gap: 12px; }
 }
-
-

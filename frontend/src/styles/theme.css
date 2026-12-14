@@ -1,14 +1,8 @@
-/*
- * Khai báo các biến giao diện dùng toàn ứng dụng như màu sắc, font và khoảng cách.
- * Chỉnh tại đây để đổi theme đồng nhất thay vì sửa từng component.
- */
+/* Khai báo màu sắc, kiểu chữ và phong cách giao diện dùng chung. */
+
 @import url("https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&family=Nunito:wght@400;500;600;700;800;900&display=swap");
 
-/* =========================================================
-   1) BIẾN TOÀN CỤC / TOKENS
-   - Chứa màu sắc, font, biến dùng chung cho toàn app.
-   - Khi muốn đổi theme, chỉnh ở đây thay vì sửa từng selector.
-   ========================================================= */
+
 :root {
   font-family: "Be Vietnam Pro", sans-serif;
   color: #19532b;
@@ -40,11 +34,7 @@
   font-optical-sizing: auto;
 }
 
-/* =========================================================
-   2) BASE LAYOUT / RESET
-   - Reset browser default, thiết lập body, button, input.
-   - Đây là phần nền cho mọi component khác.
-   ========================================================= */
+
 * { box-sizing: border-box; }
 html, body {
     height: 100%;
@@ -58,11 +48,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid rgba(0, 95, 115, 
 .app-shell::before { width: 420px; height: 420px; background: rgba(255, 202, 38, .11); top: 120px; left: -260px; }
 .app-shell::after { width: 280px; height: 280px; background: rgba(154, 188, 4, .09); right: -180px; bottom: 60px; }
 
-/* =========================================================
-   3) TOP BAR / HEADER
-   - Thanh điều hướng trên cùng: logo, online count, avatar, tab chính.
-   - Dùng cho cả màn hình người chơi đã đăng nhập và chưa đăng nhập.
-   ========================================================= */
+
 .topbar { min-height: 92px; padding: 12px clamp(20px, 4vw, 64px); display: flex; align-items: center; justify-content: space-between; gap: 24px; position: relative; z-index: 1; background: rgba(243,232,204,.76); }
 .brand { display: inline-flex; gap: 11px; align-items: center; flex: 0 0 auto; padding: 0; border: 0; background: transparent; color: var(--forest); text-decoration: none; }
 .brand-mark { width: 39px; height: 39px; border-radius: 13px; display: grid; place-items: center; background: var(--forest); color: var(--sunshine); transform: rotate(-4deg); }
@@ -95,11 +81,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid rgba(0, 95, 115, 
 .avatar-button { background: transparent; border: 0; color: var(--forest); display: flex; gap: 10px; align-items: center; }
 .avatar-button span { border-radius: 50%; display: grid; place-items: center; width: 33px; height: 33px; background: var(--sunshine); font-weight: 800; }
 
-/* =========================================================
-   4) AUTH / WELCOME SCREEN
-   - Giao diện màn hình chào, đăng nhập, đăng ký.
-   - Chia thành 2 cột: copy quảng bá và form xác thực.
-   ========================================================= */
+
 .page-content { width: min(1120px, calc(100% - 48px)); margin: 0 auto; flex: 1; display: flex; align-items: center; position: relative; z-index: 1; }
 .signed-out { min-height: 0; height: calc(100vh - 92px); display: flex; align-items: center; justify-content: center; }
 .welcome-layout { width: 100%; display: grid; grid-template-columns: 1fr 410px; gap: clamp(42px, 8vw, 112px); align-items: center; padding: 48px 0 60px; }
@@ -133,10 +115,7 @@ h1, h2, p { margin-top: 0; }
 .auth-foot { margin-top: 21px; text-align: center; color: #9a957f; font-size: 10px; }
 .auth-foot span { color: var(--kiwi); margin-right: 4px; }
 
-/* =========================================================
-   5) TOAST / THÔNG BÁO NỔI
-   - Hiển thị message ngắn như "đã đăng nhập", "đối thủ rời phòng".
-   ========================================================= */
+
 .toast { z-index: 5; position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: var(--forest); color: #fff8e9; border-radius: 12px; padding: 13px 15px; box-shadow: 0 12px 35px rgba(25,83,43,.25); font-size: 12px; display: flex; gap: 10px; align-items: center; max-width: min(500px, calc(100vw - 32px)); animation: toast-in .22s ease-out; }
 .toast > span { color: var(--sunshine); }
 .toast button { border: 0; color: #d8e1cf; background: transparent; display: flex; padding: 0 0 0 8px; }

@@ -1,7 +1,5 @@
-/**
- * Đọc và ghi dữ liệu trận trong các bảng {@code matches} và {@code match_moves}.
- * DAO lưu kết quả xếp hạng, lịch sử, thống kê và dựng payload chi tiết cho giao diện.
- */
+/* Lưu trận đấu, nước đi, kết quả và truy vấn lịch sử thi đấu. */
+
 package com.ltm.oanquan.dao;
 
 import com.ltm.oanquan.model.Match;
@@ -21,13 +19,12 @@ import java.util.Objects;
 
 public class MatchDao {
 
-    /** Tạo bản ghi trận đang chơi và trả về khóa chính được MySQL sinh. */
-    public long taoVan(Long player0, Long player1, String mode, int timeControlMs) {
+    public long createMatchRecord(Long player0, Long player1, String mode, int timeControlMs) {
         Objects.requireNonNull(player0, "player1_id is required by the matches table");
         Match.Mode.valueOf(Objects.requireNonNull(mode, "mode is required by the matches table"));
         String sql = "INSERT INTO matches "
                 + "(player1_id, player2_id, mode, time_control_ms) VALUES (?, ?, ?, ?)";
-        try (Connection connection = DatabaseConnection.layKetNoi();
+        try (Connection connection = DatabaseConnection.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             statement.setLong(1, player0);
             if (player1 == null) statement.setNull(2, java.sql.Types.BIGINT);
@@ -44,17 +41,13 @@ public class MatchDao {
         }
     }
 
-    /**
-     * Lưu nước đi; nếu nước này kết thúc trận thì ghi kết quả và cập nhật cả hai người chơi
-     * trong cùng giao dịch để tránh trạng thái hoàn tất dở dang.
-     */
-    public void ghiNuoc(long matchId, int moveNo, int playerSlot, String action,
+    public void saveMove(long matchId, int moveNo, int playerSlot, String action,
                         Integer startPit, Integer direction, int gained, int spentMs,
                         String boardJson, MatchCompletion completion) {
         String sql = "INSERT INTO match_moves "
                 + "(match_id, move_no, player_slot, action, start_pit, direction, gained, "
                 + "time_spent_ms, board_after) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
-        try (Connection connection = DatabaseConnection.layKetNoi()) {
+        try (Connection connection = DatabaseConnection.getConnection()) {
             connection.setAutoCommit(false);
             try {
                 try (PreparedStatement statement = connection.prepareStatement(sql)) {
@@ -71,7 +64,7 @@ public class MatchDao {
                     statement.setString(9, boardJson);
                     statement.executeUpdate();
                 }
-                if (completion != null) ketThucTrongGiaoDich(connection, matchId, completion);
+                if (completion != null) finishInTransaction(connection, matchId, completion);
                 connection.commit();
             } catch (SQLException | RuntimeException e) {
                 connection.rollback();
@@ -82,12 +75,11 @@ public class MatchDao {
         }
     }
 
-    /** Hoàn tất trận do đầu hàng/ngắt kết nối và cập nhật điểm trong một giao dịch. */
-    public void ketThucVan(long matchId, MatchCompletion completion) {
-        try (Connection connection = DatabaseConnection.layKetNoi()) {
+    public void finishMatch(long matchId, MatchCompletion completion) {
+        try (Connection connection = DatabaseConnection.getConnection()) {
             connection.setAutoCommit(false);
             try {
-                ketThucTrongGiaoDich(connection, matchId, completion);
+                finishInTransaction(connection, matchId, completion);
                 connection.commit();
             } catch (SQLException | RuntimeException e) {
                 connection.rollback();
@@ -98,7 +90,7 @@ public class MatchDao {
         }
     }
 
-    private void ketThucTrongGiaoDich(Connection connection, long matchId,
+    private void finishInTransaction(Connection connection, long matchId,
                                       MatchCompletion completion) throws SQLException {
         String sql = "UPDATE matches SET score1=?, score2=?, time_used1_ms=?, time_used2_ms=?, "
                 + "result=?, end_reason=?, rating_change1=?, rating_change2=?, "
@@ -120,13 +112,13 @@ public class MatchDao {
                 throw new SQLException("Van dau khong ton tai hoac da ket thuc");
             }
         }
-        capNhatNguoiChoi(connection, matchId, 0,
+        updatePlayer(connection, matchId, 0,
                 completion.pointsDelta0(), completion.ratingDelta0());
-        capNhatNguoiChoi(connection, matchId, 1,
+        updatePlayer(connection, matchId, 1,
                 completion.pointsDelta1(), completion.ratingDelta1());
     }
 
-    private void capNhatNguoiChoi(Connection connection, long matchId, int slot,
+    private void updatePlayer(Connection connection, long matchId, int slot,
                                   int points, int rating) throws SQLException {
         String sql = "UPDATE users SET points = GREATEST(0, points + ?), rating = rating + ? "
                 + "WHERE id = (SELECT player" + (slot + 1) + "_id FROM matches WHERE id = ?)";
@@ -138,9 +130,8 @@ public class MatchDao {
         }
     }
 
-    /** Trả lịch sử các trận xếp hạng đã kết thúc của người chơi, mới nhất trước. */
-    public List<Map<String, Object>> lichSu(long userId, int gioiHan) {
-        int limit = Math.max(1, Math.min(gioiHan, 100));
+    public List<Map<String, Object>> history(long userId, int limit) {
+        limit = Math.max(1, Math.min(limit, 100));
         String sql = "SELECT m.id, m.mode, m.score1, m.score2, m.result, m.end_reason, "
                 + "m.rating_change1, m.rating_change2, m.points_change1, m.points_change2, "
                 + "m.started_at, m.ended_at, "
@@ -152,7 +143,7 @@ public class MatchDao {
                 + "WHERE (m.player1_id = ? OR m.player2_id = ?) AND m.ended_at IS NOT NULL "
                 + "AND m.mode = 'RANKED' "
                 + "ORDER BY m.ended_at DESC LIMIT ?";
-        try (Connection connection = DatabaseConnection.layKetNoi();
+        try (Connection connection = DatabaseConnection.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setLong(1, userId);
             statement.setLong(2, userId);
@@ -172,7 +163,7 @@ public class MatchDao {
                     int slot = rows.getInt("player_slot");
                     match.put("result", result);
                     match.put("playerSlot", slot);
-                    match.put("myResult", ketQuaNguoiChoi(result, slot));
+                    match.put("myResult", playerResult(result, slot));
                     match.put("endReason", rows.getString("end_reason"));
                     match.put("ratingChange1", rows.getInt("rating_change1"));
                     match.put("ratingChange2", rows.getInt("rating_change2"));
@@ -189,16 +180,14 @@ public class MatchDao {
         }
     }
 
-    /** Tổng số trận đã kết thúc theo chế độ; thống kê đọc toàn bộ lịch sử của người chơi. */
-    /** Tổng hợp số trận thắng/hòa/thua xếp hạng theo mode. */
-    public List<Map<String, Object>> thongKe(long userId) {
+    public List<Map<String, Object>> statistics(long userId) {
         String sql = "SELECT mode, COUNT(*) AS games, "
                 + "SUM(CASE WHEN result='DRAW' THEN 1 ELSE 0 END) AS draws, "
                 + "SUM(CASE WHEN (player1_id=? AND result='P1_WIN') "
                 + "OR (player2_id=? AND result='P2_WIN') THEN 1 ELSE 0 END) AS wins "
                 + "FROM matches WHERE (player1_id=? OR player2_id=?) "
                 + "AND mode='RANKED' AND ended_at IS NOT NULL GROUP BY mode";
-        try (Connection connection = DatabaseConnection.layKetNoi();
+        try (Connection connection = DatabaseConnection.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setLong(1, userId);
             statement.setLong(2, userId);
@@ -220,14 +209,13 @@ public class MatchDao {
         }
     }
 
-    private String ketQuaNguoiChoi(String result, int playerSlot) {
+    private String playerResult(String result, int playerSlot) {
         if (result == null || "DRAW".equals(result)) return result;
         boolean won = playerSlot == 0 ? "P1_WIN".equals(result) : "P2_WIN".equals(result);
         return won ? "WIN" : "LOSS";
     }
 
-    /** Chỉ trả chi tiết nếu người yêu cầu là người chơi của trận xếp hạng đó. */
-    public Map<String, Object> chiTiet(long matchId, long userId) {
+    public Map<String, Object> getMatchDetail(long matchId, long userId) {
         String sql = "SELECT m.id, m.player1_id, m.player2_id, m.mode, m.time_control_ms, "
                 + "m.score1, m.score2, m.time_used1_ms, m.time_used2_ms, m.result, m.end_reason, "
                 + "m.rating_change1, m.rating_change2, m.points_change1, m.points_change2, "
@@ -236,7 +224,7 @@ public class MatchDao {
                 + "FROM matches m JOIN users u1 ON u1.id=m.player1_id "
                 + "LEFT JOIN users u2 ON u2.id=m.player2_id WHERE m.id=? "
                 + "AND m.mode='RANKED' AND (m.player1_id=? OR m.player2_id=?)";
-        try (Connection connection = DatabaseConnection.layKetNoi()) {
+        try (Connection connection = DatabaseConnection.getConnection()) {
             try (PreparedStatement statement = connection.prepareStatement(sql)) {
                 statement.setLong(1, matchId);
                 statement.setLong(2, userId);
@@ -275,7 +263,7 @@ public class MatchDao {
                     matchPayload.put("timeUsed2Ms", match.timeUsed2Ms());
                     matchPayload.put("result", match.result());
                     int slot = match.player1Id() == userId ? 0 : 1;
-                    matchPayload.put("myResult", ketQuaNguoiChoi(match.result(), slot));
+                    matchPayload.put("myResult", playerResult(match.result(), slot));
                     matchPayload.put("endReason", match.endReason());
                     matchPayload.put("ratingChange1", match.ratingChange1());
                     matchPayload.put("ratingChange2", match.ratingChange2());
@@ -284,7 +272,7 @@ public class MatchDao {
                     matchPayload.put("startedAt", match.startedAt());
                     matchPayload.put("endedAt", match.endedAt());
                     matchPayload.put("playerSlot", slot);
-                    return Map.of("match", matchPayload, "moves", nuocDi(connection, matchId));
+                    return Map.of("match", matchPayload, "moves", moves(connection, matchId));
                 }
             }
         } catch (SQLException e) {
@@ -302,8 +290,7 @@ public class MatchDao {
         return value == null ? null : ((Number) value).intValue();
     }
 
-    /** Đọc các nước đi theo thứ tự thực hiện từ cùng connection với truy vấn trận. */
-    private List<Map<String, Object>> nuocDi(Connection connection, long matchId) throws SQLException {
+    private List<Map<String, Object>> moves(Connection connection, long matchId) throws SQLException {
         String sql = "SELECT move_no, player_slot, action, start_pit, direction, gained, "
                 + "time_spent_ms, board_after FROM match_moves WHERE match_id=? ORDER BY move_no";
         try (PreparedStatement statement = connection.prepareStatement(sql)) {

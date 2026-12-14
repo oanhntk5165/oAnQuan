@@ -1,8 +1,5 @@
-/**
- * Hiển thị phần đầu trận gồm tên người chơi, điểm, đồng hồ và các thao tác nhanh.
- * Dữ liệu bàn cờ được truyền từ GameScreen để phần tiêu đề phản ánh đúng lượt và
- * trạng thái hiện tại của ván.
- */
+/* Hiển thị thông tin người chơi, lượt chơi và thời gian thi đấu. */
+
 import Icon from "../../../shared/components/Icon.jsx";
 import formatTime from "../../../shared/utils/formatTime.js";
 

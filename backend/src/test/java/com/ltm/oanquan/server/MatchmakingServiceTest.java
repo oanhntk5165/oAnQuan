@@ -1,3 +1,5 @@
+/* Kiểm thử hàng chờ và cách lựa chọn đối thủ. */
+
 package com.ltm.oanquan.server;
 
 import com.ltm.oanquan.model.Users;
@@ -7,7 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
-/** Kiểm tra chọn đối thủ theo bậc/rating và xóa người chơi khỏi hàng chờ. */
+
 class MatchmakingServiceTest {
 
     @Test

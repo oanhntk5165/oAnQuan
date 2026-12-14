@@ -1,7 +1,5 @@
-/**
- * Trang hướng dẫn luật Ô ăn quan và cách thao tác trên bàn cờ, giúp người chơi
- * hiểu mục tiêu, cách rải quân và cách tính kết quả trước khi bắt đầu.
- */
+/* Hiển thị hướng dẫn và luật chơi Ô ăn quan. */
+
 import { SubPageHeader } from "../../shared/components/AppChrome.jsx";
 
 const STEPS = [

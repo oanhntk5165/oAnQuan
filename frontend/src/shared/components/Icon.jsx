@@ -1,7 +1,5 @@
-/**
- * Bộ biểu tượng SVG dùng chung. Component tra tên biểu tượng, áp kích thước và
- * thuộc tính truy cập rồi trả cùng một kiểu hiển thị cho các màn hình.
- */
+/* Cung cấp các biểu tượng SVG dùng chung trên giao diện. */
+
 export default function Icon({ name, size = 20 }) {
   const paths = {
     "people-solid": <><circle cx="12" cy="7" r="4" /><circle cx="4" cy="9" r="3" /><circle cx="20" cy="9" r="3" /><path d="M0 21v-3a5 5 0 0 1 7-4.6V21ZM24 21v-3a5 5 0 0 0-7-4.6V21Z" /><path d="M5 22v-3a7 7 0 0 1 14 0v3Z" /></>,

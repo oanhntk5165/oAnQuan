@@ -1,3 +1,5 @@
+/* Lưu thông tin phòng chơi, người chơi, kết nối, trạng thái và kết quả trận đấu. */
+
 package com.ltm.oanquan.model;
 
 import com.ltm.oanquan.engine.GameState;
@@ -6,14 +8,10 @@ import com.ltm.oanquan.server.ClientHandler;
 import java.sql.Timestamp;
 import java.util.concurrent.ScheduledFuture;
 
-/**
- * Đại diện cho trận đấu ở hai thời điểm: đang diễn ra và đã được đọc từ lịch sử.
- * Các trường runtime thay đổi theo lượt, đồng hồ và kết nối; các trường lịch sử là
- * bản chụp bất biến được DAO tạo từ hàng trong bảng {@code matches}.
- */
+
 public class Match {
     public enum Mode { ROOM, RANDOM, BOT, FRIENDS, RANKED }
-    // Các trường lịch sử bất biến; MatchDao gán chúng khi đọc trận từ database.
+    
     private final long id;
     private final long player1Id;
     private final Long player2Id;
@@ -32,7 +30,7 @@ public class Match {
     private final Timestamp startedAt;
     private final Timestamp endedAt;
 
-    // Các trường của trận đang chạy; server cập nhật chúng theo lượt và kết nối.
+    
     public final String code;
     public final Mode mode;
     public final int timeControlMs;
@@ -62,7 +60,7 @@ public class Match {
     public ScheduledFuture<?> clockTask;
     public ScheduledFuture<?> roomExpiryTask;
 
-    /** Tạo một trận đang chạy với mã, chế độ và thời gian mỗi lượt. */
+    
     public Match(String code, Mode mode, int timeControlMs) {
         this.id = 0;
         this.player1Id = 0;
@@ -87,7 +85,7 @@ public class Match {
         this.createdAtMillis = System.currentTimeMillis();
     }
 
-    /** Tạo bản chụp trận đã lưu để trả lịch sử và chi tiết từ database. */
+    
     public Match(long id, long player1Id, Long player2Id, String mode, int timeControlMs,
                  Integer score1, Integer score2, Integer timeUsed1Ms, Integer timeUsed2Ms,
                  String result, String endReason, int ratingChange1, int ratingChange2,
@@ -115,7 +113,7 @@ public class Match {
         this.createdAtMillis = startedAt == null ? 0 : startedAt.getTime();
     }
 
-    // Giữ các accessor dạng record để những chỗ gọi MatchDao không phải đổi cách đọc.
+    
     public long id() { return id; }
     public long player1Id() { return player1Id; }
     public Long player2Id() { return player2Id; }

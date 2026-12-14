@@ -1,7 +1,5 @@
-/**
- * Trang hồ sơ hiển thị tên, điểm, rating và thống kê trận của tài khoản hiện tại.
- * Dữ liệu được lấy từ props do App tải và chuyển xuống.
- */
+/* Hiển thị thông tin cá nhân và thống kê của người chơi. */
+
 import Icon from "../../shared/components/Icon.jsx";
 
 export default function ProfilePage({ auth, modeStats = {} }) {

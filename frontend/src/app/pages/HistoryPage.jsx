@@ -1,7 +1,5 @@
-/**
- * Trang lịch sử trận của người chơi. Component định dạng kết quả và thời gian,
- * đồng thời cho phép mở phần chi tiết của một trận đã kết thúc.
- */
+/* Hiển thị lịch sử các trận đấu của người chơi. */
+
 import { SubPageHeader } from "../../shared/components/AppChrome.jsx";
 
 export default function HistoryPage({ matches = [], onBack }) {

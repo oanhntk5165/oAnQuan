@@ -1,7 +1,5 @@
-/**
- * Xử lý mất kết nối và quay lại trận: đánh dấu người chơi rời mạng, tạm dừng khi cần,
- * đặt hạn kết nối lại, khôi phục client vào đúng trận hoặc kết thúc khi quá hạn.
- */
+/* Xử lý mất kết nối, kết nối lại, quá hạn quay lại và hết hạn phòng chờ. */
+
 package com.ltm.oanquan.server;
 
 import com.ltm.oanquan.model.Match;
@@ -12,12 +10,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
-/** Xử lý mất kết nối, thời gian chờ quay lại và khôi phục người chơi vào trận. */
 final class ReconnectService {
     private final GameService game;
     ReconnectService(GameService game) { this.game = game; }
 
-    void ngatKetNoi(ClientHandler client) {
+    void handleDisconnect(ClientHandler client) {
         Users user = client.currentUser();
         if (user == null) return;
         synchronized (game.matchmakingLock) {
@@ -25,10 +22,10 @@ final class ReconnectService {
         }
         String code = game.playerRooms.get(user.getId());
         if (code == null) return;
-        Match room = game.rooms.get(code);
+        Match room = game.rooms.get(code); 
         if (room == null) return;
         synchronized (room) {
-            int slot = game.matchService.viTriNguoiChoi(room, user.getId());
+            int slot = game.matchService.findPlayerSlot(room, user.getId());
             if (slot < 0 || room.connections[slot] != client) return;
             if (room.state == null) {
                 room.connections[slot] = null;
@@ -58,14 +55,14 @@ final class ReconnectService {
                 }
                 return;
             }
-            if (game.turnTimeService.kiemTraHetGio(room)) return;
+            if (game.turnTimeService.hasTimedOut(room)) return;
             room.connections[slot] = null;
             room.disconnected[slot] = true;
-            game.turnTimeService.dungDongHo(room);
+            game.turnTimeService.stopTurnClock(room);
             if (!room.paused) {
-                game.turnTimeService.capNhatThoiGianHienTai(room);
+                game.turnTimeService.updateCurrentTime(room);
                 if (room.remainingMs[room.state.turn()] == 0) {
-                    game.turnTimeService.ketThua(room, room.state.turn(), "TIMEOUT");
+                    game.turnTimeService.forfeitMatch(room, room.state.turn(), "TIMEOUT");
                     return;
                 }
                 room.paused = true;
@@ -75,19 +72,19 @@ final class ReconnectService {
                         Map.of("username", room.playerNames[slot],
                                 "reconnectGraceMs", game.disconnectGraceMs));
             }
-            game.matchService.phatTrangThai(room, "state");
+            game.matchService.broadcastMatchState(room, "state");
             room.disconnectTasks[slot] = game.scheduler.schedule(
-                    () -> hetHanKetNoiLai(room, slot), game.disconnectGraceMs, TimeUnit.MILLISECONDS);
+                    () -> expireReconnectGracePeriod(room, slot), game.disconnectGraceMs, TimeUnit.MILLISECONDS);
         }
     }
 
-    private Match tranRankGanNhat(long userId) {
+    private Match findLatestCompletedRankedMatch(long userId) {
         Match latest = null;
         for (Match candidate : game.rooms.values()) {
             synchronized (candidate) {
                 if (candidate.mode == Match.Mode.RANKED && candidate.state != null
                         && candidate.state.isOver() && candidate.completion != null
-                        && game.matchService.viTriNguoiChoi(candidate, userId) >= 0
+                        && game.matchService.findPlayerSlot(candidate, userId) >= 0
                         && (latest == null || candidate.completedAtMillis > latest.completedAtMillis)) {
                     latest = candidate;
                 }
@@ -96,32 +93,32 @@ final class ReconnectService {
         return latest;
     }
 
-    void hetHanKetNoiLai(Match room, int slot) {
+    void expireReconnectGracePeriod(Match room, int slot) {
         synchronized (room) {
             if (!room.disconnected[slot] || room.state == null || room.state.isOver()) return;
             try {
-                game.turnTimeService.ketThua(room, slot, "DISCONNECT");
+                game.turnTimeService.forfeitMatch(room, slot, "DISCONNECT");
             } catch (RuntimeException e) {
                 System.err.println("Could not save disconnect result: " + e.getMessage());
                 room.disconnectTasks[slot] = game.scheduler.schedule(
-                        () -> hetHanKetNoiLai(room, slot), 5, TimeUnit.SECONDS);
+                        () -> expireReconnectGracePeriod(room, slot), 5, TimeUnit.SECONDS);
             }
         }
     }
 
-    Map<String, Object> ketNoiLai(Users user, ClientHandler client, String rawCode) {
+    Map<String, Object> reconnect(Users user, ClientHandler client, String rawCode) {
         Match room;
         if (rawCode == null || rawCode.isBlank()) {
             String code = game.playerRooms.get(user.getId());
             room = code == null ? null : game.rooms.get(code);
-            if (room == null) room = tranRankGanNhat(user.getId());
+            if (room == null) room = findLatestCompletedRankedMatch(user.getId());
             if (room == null) return Map.of("status", "NO_ACTIVE_MATCH");
         } else {
-            room = game.rooms.get(chuanHoaMa(rawCode));
+            room = game.rooms.get(normalizeRoomCode(rawCode));
             if (room == null) throw new IllegalArgumentException("Không tìm thấy trận đấu đang diễn ra");
         }
         synchronized (room) {
-            int slot = game.matchService.viTriNguoiChoi(room, user.getId());
+            int slot = game.matchService.findPlayerSlot(room, user.getId());
             if (slot < 0 || room.state == null
                     || (room.state.isOver() && (room.mode != Match.Mode.RANKED || room.completion == null))) {
                 throw new IllegalArgumentException("Không tìm thấy trận đấu đang diễn ra");
@@ -129,25 +126,25 @@ final class ReconnectService {
             room.connections[slot] = client;
             game.playerRooms.put(user.getId(), room.code);
             if (room.state.isOver()) {
-                game.matchService.phatTrangThai(room, "state");
+                game.matchService.broadcastMatchState(room, "state");
                 return Map.of("status", "MATCH_FINISHED", "matchId", room.matchId);
             }
             room.disconnected[slot] = false;
             if (room.disconnectTasks[slot] != null) room.disconnectTasks[slot].cancel(false);
             if (!room.disconnected[0] && (room.mode == Match.Mode.BOT || !room.disconnected[1])
-                    && room.paused) {
+                    && room.paused) { 
                 room.paused = false;
-                game.turnTimeService.batDauDongHo(room);
+                game.turnTimeService.startTurnClock(room);
             }
             int opponent = 1 - slot;
             emit(room.connections[opponent], "player_reconnected",
                     Map.of("username", room.playerNames[slot]));
-            game.matchService.phatTrangThai(room, "state");
+            game.matchService.broadcastMatchState(room, "state");
             return Map.of("status", "RECONNECTED", "matchId", room.matchId);
         }
     }
 
-    void hetHanPhongCho(Match room) {
+    void expireWaitingRoom(Match room) {
         synchronized (room) {
             if (game.rooms.get(room.code) != room || room.state != null) return;
             game.rooms.remove(room.code, room);
@@ -158,7 +155,7 @@ final class ReconnectService {
         }
     }
 
-    private String chuanHoaMa(String code) {
+    private String normalizeRoomCode(String code) {
         String normalized = code.strip().toUpperCase(java.util.Locale.ROOT);
         if (normalized.length() != 6) throw new IllegalArgumentException("Mã phòng phải có 6 ký tự");
         return normalized;

@@ -1,20 +1,9 @@
-/**
- * Lưu trạng thái có thể thay đổi của một ván: số quân ở từng ô, điểm, lượt hiện tại
- * và trạng thái kết thúc. {@link Rules} xử lý luật; lớp này cung cấp thao tác đọc,
- * sao chép và cập nhật dữ liệu bàn cờ.
- */
+/* Lưu và cập nhật trạng thái bàn chơi, lượt đi và điểm số. */
+
 package com.ltm.oanquan.engine;
 
-/**
- * Bàn 12 ô xếp vòng tròn:
- *   0 = ô quan | 1..5 = ô dân của người 0 | 6 = ô quan | 7..11 = ô dân của người 1
- * Mỗi ô có số quân dân và cờ có quân quan (10 điểm).
- */
-/**
- * Trạng thái có thể thay đổi của một ván Ô ăn quan. Chỉ số ô chạy theo vòng 0..11;
- * luật làm thay đổi bàn cờ tập trung ở {@link Rules}, còn bên gọi có thể sao chép
- * trạng thái trước khi thử một nước đi.
- */
+
+
 public final class GameState {
 
     public static final int PIT_COUNT = 12;
@@ -29,34 +18,34 @@ public final class GameState {
     private final int[] scores = new int[2];
     private int turn;
     private boolean over;
-    private int forfeitLoser = -1;   // -1: kết thúc bình thường
+    private int forfeitLoser = -1;   
 
     private GameState() { }
 
-    /** Bàn mới: mỗi ô dân 5 quân, mỗi ô quan 1 quân quan. Tổng 70 điểm. */
+    
     public static GameState initial() {
         return initial(0);
     }
 
-    /** Bàn mới với người chơi được chỉ định đi trước. */
+    
     public static GameState initial(int startingPlayer) {
         if (startingPlayer < 0 || startingPlayer > 1) {
             throw new IllegalArgumentException("Người đi trước không hợp lệ");
         }
         GameState s = new GameState();
         for (int i = 0; i < PIT_COUNT; i++) {
-            if (isQuanPit(i)) s.quan[i] = true;
+            if (isMandarinPit(i)) s.quan[i] = true;
             else s.dan[i] = DAN_PER_PIT;
         }
         s.turn = startingPlayer;
         return s;
     }
 
-    /** Bàn trống, dùng cho unit test. */
+    
     public static GameState empty() { return new GameState(); }
 
-    // ---------- hằng số hình học ----------
-    public static boolean isQuanPit(int pit) { return pit == 0 || pit == 6; }
+    
+    public static boolean isMandarinPit(int pit) { return pit == 0 || pit == 6; }
 
     public static int ownerOf(int pit) {
         if (pit >= 1 && pit <= 5) return 0;
@@ -68,9 +57,9 @@ public final class GameState {
 
     public static int next(int pit, int dir) { return Math.floorMod(pit + dir, PIT_COUNT); }
 
-    // ---------- đọc trạng thái ----------
-    public int danAt(int pit)        { return dan[pit]; }
-    public boolean hasQuan(int pit)  { return quan[pit]; }
+    
+    public int seedsAt(int pit)        { return dan[pit]; }
+    public boolean hasMandarin(int pit)  { return quan[pit]; }
     public boolean isEmpty(int pit)  { return dan[pit] == 0 && !quan[pit]; }
     public int valueAt(int pit)      { return dan[pit] + (quan[pit] ? QUAN_VALUE : 0); }
     public int score(int player)     { return scores[player]; }
@@ -89,7 +78,7 @@ public final class GameState {
         forfeitLoser = loser;
     }
 
-    /** Tổng giá trị trên bàn + điểm hai người. Luôn bằng 70 trong suốt ván. */
+    
     public int totalValue() {
         int t = scores[0] + scores[1];
         for (int i = 0; i < PIT_COUNT; i++) t += valueAt(i);
@@ -116,15 +105,15 @@ public final class GameState {
         return c;
     }
 
-    // ---------- dựng bàn cho test ----------
-    public GameState withDan(int pit, int n)       { dan[pit] = n; return this; }
-    public GameState withQuan(int pit, boolean q)  { quan[pit] = q; return this; }
+    
+    public GameState withSeeds(int pit, int n)       { dan[pit] = n; return this; }
+    public GameState withMandarin(int pit, boolean q)  { quan[pit] = q; return this; }
     public GameState withScore(int player, int s)  { scores[player] = s; return this; }
     public GameState withTurn(int player)          { turn = player; return this; }
 
-    // ---------- thay đổi trạng thái (chỉ Rules được gọi) ----------
-    int takeDan(int pit)           { int n = dan[pit]; dan[pit] = 0; return n; }
-    void addDan(int pit, int n)    { dan[pit] += n; }
+    
+    int takeSeeds(int pit)           { int n = dan[pit]; dan[pit] = 0; return n; }
+    void addSeeds(int pit, int n)    { dan[pit] += n; }
     void addScore(int player, int n) { scores[player] += n; }
     void setTurn(int player)       { turn = player; }
 
@@ -135,9 +124,9 @@ public final class GameState {
         return v;
     }
 
-    boolean quanPitsCleared() { return isEmpty(0) && isEmpty(6); }
+    boolean mandarinPitsCleared() { return isEmpty(0) && isEmpty(6); }
 
-    /** Kết thúc ván: dân còn trong 5 ô mỗi bên thuộc về chủ ô đó. */
+    
     void finish(int loserByForfeit) {
         for (int p = 0; p < 2; p++) {
             int first = firstPitOf(p);
@@ -150,9 +139,9 @@ public final class GameState {
         forfeitLoser = loserByForfeit;
     }
 
-    // ---------- in bàn cờ ra console ----------
+    
     private String cell(int i) {
-        return isQuanPit(i)
+        return isMandarinPit(i)
                 ? "<" + (quan[i] ? "Q" : "-") + String.format("%2d", dan[i]) + ">"
                 : "[" + String.format("%3d", dan[i]) + "]";
     }

@@ -1,3 +1,5 @@
+/* Kiểm thử xử lý tin nhắn cộng đồng và các trường hợp lỗi. */
+
 package com.ltm.oanquan.server;
 
 import com.ltm.oanquan.dao.CommunityChatDao;
@@ -13,7 +15,7 @@ import java.util.concurrent.atomic.AtomicLong;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
-/** Kiểm tra đầu vào, rate-limit, lưu trước broadcast và phân trang chat cộng đồng. */
+
 class CommunityChatServiceTest {
     private final CommunityChatDao dao = mock(CommunityChatDao.class);
     private final Users user = new Users(1, "mai", "", 0);

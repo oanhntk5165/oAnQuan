@@ -1,7 +1,5 @@
-/**
- * Thành phần điều phối toàn bộ ứng dụng: quản lý phiên đăng nhập, trang đang mở,
- * trạng thái ván local/online và chuyển dữ liệu từ máy chủ tới từng màn hình.
- */
+/* Điều phối giao diện, trạng thái đăng nhập và các chế độ chơi của ứng dụng. */
+
 import { useCallback, useEffect, useState } from "react";
 import AuthScreen from "../features/auth/AuthScreen.jsx";
 import { PlayerDashboard, Toast } from "../shared/components/AppChrome.jsx";
@@ -22,7 +20,7 @@ import {
 } from "../features/game/logic/localGame.js";
 
 export default function App() {
-  // Trạng thái điều phối đăng nhập, trang hiện tại và ván local; dữ liệu online do useGameClient quản lý.
+  
   const [notice, setNotice] = useState("");
   const [activePage, setActivePage] = useState("home");
   const [localBoard, setLocalBoard] = useState(null);
@@ -32,7 +30,7 @@ export default function App() {
   const [modeStats, setModeStats] = useState({});
   const [lobbyPanelOpen, setLobbyPanelOpen] = useState(false);
 
-  // Giữ một thông báo trên màn hình; mỗi thông báo mới sẽ đặt lại thời gian tự ẩn.
+  
   const addNotice = useCallback((message) => {
     setNotice(message);
     window.clearTimeout(addNotice.timeout);
@@ -42,7 +40,7 @@ export default function App() {
   const game = useGameClient(addNotice);
   const hasActiveGame = Boolean(game.board || localBoard);
 
-  // Chỉ tải dữ liệu trang khi trang đó được mở và phiên đăng nhập đã sẵn sàng.
+  
   useEffect(() => {
     if (activePage !== "leaderboard" || !game.auth) return;
     game.act("leaderboard", { limit: 100 }).then((result) => {
@@ -66,7 +64,7 @@ export default function App() {
     });
   }, [activePage, game.auth, game.act]);
 
-  // Chuyển action của GameScreen thành cập nhật thuần cho ván chơi trên cùng thiết bị.
+  
   const handleLocalAction = useCallback((action, fields = {}) => {
     if (!localBoard || localBoard.gameOver) return;
     const next = action === "move"
@@ -92,7 +90,7 @@ export default function App() {
     setActivePage("home");
   }
 
-  // Chọn màn hình theo trang; trang chủ thay Lobby bằng bàn cờ khi đã có ván.
+  
   function renderPage() {
     if (activePage === "home") {
       if (game.board || localBoard) {

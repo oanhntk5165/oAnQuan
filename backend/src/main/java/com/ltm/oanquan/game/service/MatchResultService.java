@@ -1,30 +1,22 @@
-/**
- * Điều phối nghiệp vụ sau trận: xác định thắng/hòa/thua, tính thay đổi rating và
- * điểm hạng, rồi tạo dữ liệu để lưu lịch sử và thông báo người chơi.
- */
+/* Tính kết quả trận đấu và thay đổi điểm xếp hạng. */
+
 package com.ltm.oanquan.game.service;
 
 import com.ltm.oanquan.engine.GameState;
 import com.ltm.oanquan.ranking.RankingService;
 import com.ltm.oanquan.ranking.RankingChanges;
 
-/**
- * Chuyển trạng thái engine đã kết thúc thành dữ liệu kết quả để lưu trữ. Trận xếp
- * hạng được tính thay đổi rating và điểm; trận local/bot không thay đổi các giá trị này.
- */
+
 public final class MatchResultService {
 
     private final RankingService rankingService;
 
-    /** Nhận bộ quy tắc tính mức thay đổi rating và điểm hạng sau trận. */
+    
     public MatchResultService(RankingService rankingService) {
         this.rankingService = rankingService;
     }
 
-    /**
-     * Tạo kết quả cuối cùng dựa trên thắng thua của engine và thời gian đã dùng.
-     * Trạng thái phải kết thúc trước vì {@link GameState#outcome()} không nhận ván đang chơi.
-     */
+    
     public MatchCompletion createCompletion(
             GameState state,
             boolean ranked,

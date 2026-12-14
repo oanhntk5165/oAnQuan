@@ -1,10 +1,12 @@
+/* Chạy minh họa luật chơi Ô ăn quan trên cửa sổ dòng lệnh. */
+
 package com.ltm.oanquan.engine;
 
 import java.util.List;
 import java.util.Random;
 import java.util.Scanner;
 
-/** Bạn là người 0 (hàng dưới, ô 1-5), máy đánh ngẫu nhiên là người 1. */
+
 public final class ConsoleDemo {
 
     public static void main(String[] args) {

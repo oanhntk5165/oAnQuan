@@ -1,3 +1,5 @@
+-- Khởi tạo và cập nhật cấu trúc cơ sở dữ liệu của trò chơi.
+
 CREATE DATABASE IF NOT EXISTS oanquan
     CHARACTER SET utf8mb4
     COLLATE utf8mb4_unicode_ci;

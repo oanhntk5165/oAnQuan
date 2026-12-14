@@ -1,7 +1,5 @@
-/**
- * Quản lý vòng đời trận online: tạo/vào phòng, bắt đầu trận, xác thực lượt đi, ghi
- * nước đi và xử lý đầu hàng, chơi lại, thoát trận cùng trạng thái gửi cho client.
- */
+/* Xử lý tạo, tham gia, hủy phòng và các thao tác trong trận đấu. */
+
 package com.ltm.oanquan.server;
 
 import com.ltm.oanquan.model.Match;
@@ -21,35 +19,34 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
-/** Quản lý vòng đời phòng và các thao tác trong trận online. */
 final class MatchService {
     private final GameService game;
     MatchService(GameService game) { this.game = game; }
 
-    Map<String, Object> dauHang(Users user, ClientHandler client) {
-        Match room = roomCuaNguoiChoi(user);
+    Map<String, Object> resign(Users user, ClientHandler client) {
+        Match room = requirePlayerRoom(user);
         synchronized (room) {
-            int slot = kiemTraNguoiChoi(room, user, client);
-            if (game.turnTimeService.kiemTraHetGio(room)) return Map.of("status",
+            int slot = requireActivePlayer(room, user, client);
+            if (game.turnTimeService.hasTimedOut(room)) return Map.of("status",
                     room.state.isOver() ? "FINISHED" : "TURN_SKIPPED", "reason", "TIMEOUT");
-            if (!room.paused) game.turnTimeService.capNhatThoiGianHienTai(room);
+            if (!room.paused) game.turnTimeService.updateCurrentTime(room);
             GameState nextState = room.state.copy();
             nextState.forfeit(slot);
-            MatchCompletion completion = ketQua(room, nextState, "RESIGN", room.usedMs);
-            if (room.mode == Match.Mode.RANKED) game.matchDao.ketThucVan(room.matchId, completion);
+            MatchCompletion completion = createMatchCompletion(room, nextState, "RESIGN", room.usedMs);
+            if (room.mode == Match.Mode.RANKED) game.matchDao.finishMatch(room.matchId, completion);
             room.state = nextState;
-            ketThucTrongPhong(room, completion);
-            phatTrangThai(room, "state");
+            completeRoomMatch(room, completion);
+            broadcastMatchState(room, "state");
             return Map.of("status", "FINISHED", "reason", "RESIGN");
         }
     }
 
-    private void kiemTraChuaTamDung(Match room) {
+    private void ensureMatchUnpaused(Match room) {
         if (room.paused) throw new IllegalStateException("Trận đấu đang tạm dừng để chờ kết nối lại");
         if (room.turnClockPaused) throw new IllegalStateException("Chưa kết thúc hiệu ứng rải quân");
     }
 
-    void kiemTraChuaTrongTran(Users user) {
+    void ensurePlayerAvailable(Users user) {
         if (game.playerRooms.containsKey(user.getId())) {
             throw new IllegalStateException("Bạn đang ở trong phòng hoặc trận đấu khác");
         }
@@ -58,15 +55,15 @@ final class MatchService {
         }
     }
 
-    Map<String, Object> taoTranBot(Users user, ClientHandler client, boolean userGoesFirst) {
+    Map<String, Object> createBotMatch(Users user, ClientHandler client, boolean userGoesFirst) {
         synchronized (game.matchmakingLock) {
-            kiemTraChuaTrongTran(user);
-            String code = taoMaPhong();
+            ensurePlayerAvailable(user);
+            String code = generateRoomCode();
             Match room = new Match(code, Match.Mode.BOT, game.timeControlMs);
             room.playerIds[0] = user.getId();
-            room.playerNames[0] = user.getTenDangNhap();
+            room.playerNames[0] = user.getUsername();
             room.ratings[0] = user.getRating();
-            room.points[0] = user.getDiem();
+            room.points[0] = user.getPoints();
             room.connections[0] = client;
             room.playerNames[1] = "Máy";
             room.state = GameState.initial(userGoesFirst ? 0 : 1);
@@ -75,15 +72,15 @@ final class MatchService {
             game.rooms.put(code, room);
             game.playerRooms.put(user.getId(), code);
             synchronized (room) {
-                game.turnTimeService.batDauDongHo(room);
-                phatTrangThai(room, "match_started");
+                game.turnTimeService.startTurnClock(room);
+                broadcastMatchState(room, "match_started");
             }
             return Map.of("code", code, "matchId", room.matchId, "mode", "BOT", "status", "STARTED");
         }
     }
 
-    Map<String, Object> batDauPhong(Users user, ClientHandler client, String rawCode) {
-        String code = chuanHoaMa(rawCode);
+    Map<String, Object> startRoomMatch(Users user, ClientHandler client, String rawCode) {
+        String code = normalizeRoomCode(rawCode);
         Match room = game.rooms.get(code);
         if (room == null) throw new IllegalArgumentException("Phòng không còn tồn tại");
         synchronized (room) {
@@ -95,29 +92,29 @@ final class MatchService {
             }
             if (room.playerIds[1] == 0) throw new IllegalStateException("Cần đủ hai người chơi để bắt đầu");
             if (room.mode == Match.Mode.RANKED) {
-                room.matchId = game.matchDao.taoVan(room.playerIds[0], room.playerIds[1],
+                room.matchId = game.matchDao.createMatchRecord(room.playerIds[0], room.playerIds[1],
                         room.mode.name(), room.timeControlMs);
             }
             room.state = GameState.initial();
             room.remainingMs[0] = room.timeControlMs;
             room.remainingMs[1] = room.timeControlMs;
             if (room.roomExpiryTask != null) room.roomExpiryTask.cancel(false);
-            game.turnTimeService.batDauDongHo(room);
-            phatTrangThai(room, "match_started");
+            game.turnTimeService.startTurnClock(room);
+            broadcastMatchState(room, "match_started");
             return Map.of("code", code, "matchId", room.matchId, "status", "STARTED");
         }
     }
 
-    private String chuanHoaMa(String code) {
+    private String normalizeRoomCode(String code) {
         String normalized = code.strip().toUpperCase(Locale.ROOT);
         if (normalized.length() != 6) throw new IllegalArgumentException("Mã phòng phải có 6 ký tự");
         return normalized;
     }
 
-    Map<String, Object> thoatTran(Users user, ClientHandler client) {
-        Match room = roomCuaNguoiChoi(user);
+    Map<String, Object> exitMatch(Users user, ClientHandler client) {
+        Match room = requirePlayerRoom(user);
         synchronized (room) {
-            int slot = kiemTraThanhVien(room, user, client);
+            int slot = requireConnectedPlayer(room, user, client); 
             if (room.mode != Match.Mode.RANKED || room.completion == null) throw new IllegalStateException("Ván đấu chưa kết thúc");
             room.exited[slot] = true;
             game.playerRooms.remove(user.getId(), room.code);
@@ -128,10 +125,10 @@ final class MatchService {
         }
     }
 
-    Map<String, Object> taiDau(Users user, ClientHandler client) {
-        Match room = roomCuaNguoiChoi(user);
+    Map<String, Object> requestRematch(Users user, ClientHandler client) {
+        Match room = requirePlayerRoom(user);
         synchronized (room) {
-            int slot = kiemTraThanhVien(room, user, client);
+            int slot = requireConnectedPlayer(room, user, client);
             if (room.mode != Match.Mode.RANKED || room.completion == null) throw new IllegalStateException("Ván đấu chưa kết thúc");
             if (room.exited[0] || room.exited[1]) throw new IllegalStateException("Không thể tái đấu vì người chơi đã rời phòng");
             room.rematchVotes[slot] = true;
@@ -139,7 +136,7 @@ final class MatchService {
                 emit(room.connections[1 - slot], "rematch_requested", Map.of("username", room.playerNames[slot]));
                 return Map.of("status", "WAITING");
             }
-            room.matchId = game.matchDao.taoVan(room.playerIds[0], room.playerIds[1], "RANKED", room.timeControlMs);
+            room.matchId = game.matchDao.createMatchRecord(room.playerIds[0], room.playerIds[1], "RANKED", room.timeControlMs);
             room.state = GameState.initial();
             room.completion = null;
             room.completedAtMillis = 0;
@@ -151,29 +148,29 @@ final class MatchService {
             room.remainingMs[0] = room.remainingMs[1] = room.timeControlMs;
             room.rematchVotes[0] = room.rematchVotes[1] = false;
             room.turnClockPaused = false;
-            game.turnTimeService.batDauDongHo(room);
-            phatTrangThai(room, "match_started");
+            game.turnTimeService.startTurnClock(room);
+            broadcastMatchState(room, "match_started");
             return Map.of("status", "STARTED", "code", room.code, "matchId", room.matchId);
         }
     }
 
-    private int kiemTraThanhVien(Match room, Users user, ClientHandler client) {
-        int slot = viTriNguoiChoi(room, user.getId());
+    private int requireConnectedPlayer(Match room, Users user, ClientHandler client) {
+        int slot = findPlayerSlot(room, user.getId());
         if (slot < 0) throw new IllegalArgumentException("Bạn không thuộc trận đấu này");
         if (room.connections[slot] != client) throw new IllegalStateException("Kết nối chưa được gắn với trận đấu");
         return slot;
     }
 
-    Map<String, Object> boLuot(Users user, ClientHandler client) {
-        Match room = roomCuaNguoiChoi(user);
+    Map<String, Object> passTurn(Users user, ClientHandler client) {
+        Match room = requirePlayerRoom(user);
         synchronized (room) {
-            int slot = kiemTraNguoiChoi(room, user, client);
-            kiemTraChuaTamDung(room);
-            if (game.turnTimeService.kiemTraHetGio(room)) return Map.of("status",
+            int slot = requireActivePlayer(room, user, client);
+            ensureMatchUnpaused(room);
+            if (game.turnTimeService.hasTimedOut(room)) return Map.of("status",
                     room.state.isOver() ? "FINISHED" : "TURN_SKIPPED", "reason", "TIMEOUT");
             if (room.state.turn() != slot) throw new IllegalStateException("Chưa đến lượt của bạn");
             long now = System.nanoTime();
-            int spent = room.mode == Match.Mode.BOT ? 0 : game.turnTimeService.thoiGianDaDung(room, slot, now);
+            int spent = room.mode == Match.Mode.BOT ? 0 : game.turnTimeService.timeUsed(room, slot, now);
             int nextConsecutive = room.consecutivePasses + 1;
             int nextTotal = room.totalPasses[slot] + 1;
             boolean lost = nextTotal >= 2;
@@ -194,12 +191,12 @@ final class MatchService {
             }
             int[] nextRemaining = room.remainingMs.clone();
             int[] nextUsed = room.usedMs.clone();
-            game.turnTimeService.apDungThoiGian(nextRemaining, nextUsed, slot, spent);
+            game.turnTimeService.applyTime(nextRemaining, nextUsed, slot, spent);
             int nextMoveNo = room.moveNo + 1;
             MatchCompletion completion = lost
-                    ? ketQua(room, nextState, nextTotal >= 2 ? "PASS_LIMIT" : "NORMAL", nextUsed) : null;
+                    ? createMatchCompletion(room, nextState, nextTotal >= 2 ? "PASS_LIMIT" : "NORMAL", nextUsed) : null;
             if (room.mode == Match.Mode.RANKED) {
-                game.matchDao.ghiNuoc(room.matchId, nextMoveNo, slot, autoMove == null ? "PASS" : "AUTO_MOVE",
+                game.matchDao.saveMove(room.matchId, nextMoveNo, slot, autoMove == null ? "PASS" : "AUTO_MOVE",
                         autoMove == null ? null : autoMove.pit(), autoMove == null ? null : autoMove.dir(),
                         moveResult == null ? 0 : moveResult.gained(), spent, boardJson(nextState), completion);
             }
@@ -209,18 +206,18 @@ final class MatchService {
             room.totalPasses[slot] = nextTotal;
             room.consecutivePasses = nextConsecutive;
             room.moveNo = nextMoveNo;
-            if (lost) ketThucTrongPhong(room, completion);
-            else game.turnTimeService.batDauDongHo(room, moveResult == null ? 0 : moveResult.events().size());
-            phatTrangThai(room, "state", moveResult == null ? List.of() : moveResult.events());
+            if (lost) completeRoomMatch(room, completion);
+            else game.turnTimeService.startTurnClock(room, moveResult == null ? 0 : moveResult.events().size());
+            broadcastMatchState(room, "state", moveResult == null ? List.of() : moveResult.events());
             return Map.of("status", lost ? "FINISHED" : "PASSED",
                     "consecutivePasses", room.consecutivePasses, "totalPasses", nextTotal);
         }
     }
 
-    Map<String, Object> tiepTucTranBot(Users user, ClientHandler client) {
-        Match room = roomCuaNguoiChoi(user);
+    Map<String, Object> resumeBotMatch(Users user, ClientHandler client) {
+        Match room = requirePlayerRoom(user);
         synchronized (room) {
-            int slot = kiemTraThanhVien(room, user, client);
+            int slot = requireConnectedPlayer(room, user, client);
             if (room.mode != Match.Mode.BOT || slot != 0) {
                 throw new IllegalStateException("Chỉ có thể tiếp tục ván đấu với máy");
             }
@@ -228,11 +225,10 @@ final class MatchService {
                 throw new IllegalStateException("Ván đấu đã kết thúc");
             }
             room.paused = false;
-            game.turnTimeService.batDauDongHo(room);
+            game.turnTimeService.startTurnClock(room);
             return Map.of("status", "RUNNING");
         }
     }
-
     void emit(ClientHandler client, String event, Object data) {
         if (client == null) return;
         try {
@@ -242,27 +238,27 @@ final class MatchService {
         }
     }
 
-    Map<String, Object> diChuyen(Users user, ClientHandler client, int position, int direction) {
-        Match room = roomCuaNguoiChoi(user);
+    Map<String, Object> playMove(Users user, ClientHandler client, int position, int direction) {
+        Match room = requirePlayerRoom(user);
         synchronized (room) {
-            int slot = kiemTraNguoiChoi(room, user, client);
-            kiemTraChuaTamDung(room);
-            if (game.turnTimeService.kiemTraHetGio(room)) return Map.of("status",
+            int slot = requireActivePlayer(room, user, client);
+            ensureMatchUnpaused(room);
+            if (game.turnTimeService.hasTimedOut(room)) return Map.of("status",
                     room.state.isOver() ? "FINISHED" : "TURN_SKIPPED", "reason", "TIMEOUT");
             if (room.state.turn() != slot) throw new IllegalStateException("Chưa đến lượt của bạn");
 
             long now = System.nanoTime();
-            int spent = room.mode == Match.Mode.BOT ? 0 : game.turnTimeService.thoiGianDaDung(room, slot, now);
+            int spent = room.mode == Match.Mode.BOT ? 0 : game.turnTimeService.timeUsed(room, slot, now);
             GameState nextState = room.state.copy();
             MoveResult result = Rules.play(nextState, new Move(position, direction));
             int[] nextRemaining = room.remainingMs.clone();
             int[] nextUsed = room.usedMs.clone();
-            game.turnTimeService.apDungThoiGian(nextRemaining, nextUsed, slot, spent);
+            game.turnTimeService.applyTime(nextRemaining, nextUsed, slot, spent);
             int nextMoveNo = room.moveNo + 1;
             MatchCompletion completion = nextState.isOver()
-                    ? ketQua(room, nextState, "NORMAL", nextUsed) : null;
+                    ? createMatchCompletion(room, nextState, "NORMAL", nextUsed) : null;
             if (room.mode == Match.Mode.RANKED) {
-                game.matchDao.ghiNuoc(room.matchId, nextMoveNo, slot, "MOVE", position, direction,
+                game.matchDao.saveMove(room.matchId, nextMoveNo, slot, "MOVE", position, direction,
                         result.gained(), spent, boardJson(nextState), completion);
             }
             room.state = nextState;
@@ -270,20 +266,20 @@ final class MatchService {
             room.usedMs = nextUsed;
             room.moveNo = nextMoveNo;
             room.consecutivePasses = 0;
-            if (nextState.isOver()) ketThucTrongPhong(room, completion);
-            else game.turnTimeService.batDauDongHo(room, result.events().size());
-            phatTrangThai(room, "state", result.events());
+            if (nextState.isOver()) completeRoomMatch(room, completion);
+            else game.turnTimeService.startTurnClock(room, result.events().size());
+            broadcastMatchState(room, "state", result.events());
             return Map.of("status", nextState.isOver() ? "FINISHED" : "MOVED",
                     "gained", result.gained());
         }
     }
 
-    Map<String, Object> thamGiaPhong(Users user, ClientHandler client, String rawCode) {
-        String code = chuanHoaMa(rawCode);
+    Map<String, Object> joinRoom(Users user, ClientHandler client, String rawCode) {
+        String code = normalizeRoomCode(rawCode);
         Match room = game.rooms.get(code);
         if (room == null) throw new IllegalArgumentException("Không tìm thấy phòng");
         synchronized (game.matchmakingLock) {
-            kiemTraChuaTrongTran(user);
+            ensurePlayerAvailable(user);
             synchronized (room) {
                 if (game.rooms.get(code) != room) throw new IllegalArgumentException("Phòng không còn tồn tại");
                 if (room.state != null) throw new IllegalStateException("Phòng đã bắt đầu trận đấu");
@@ -292,9 +288,9 @@ final class MatchService {
                 }
                 if (room.playerIds[1] != 0) throw new IllegalStateException("Phòng đã đủ người chơi");
                 room.playerIds[1] = user.getId();
-                room.playerNames[1] = user.getTenDangNhap();
+                room.playerNames[1] = user.getUsername();
                 room.ratings[1] = user.getRating();
-                room.points[1] = user.getDiem();
+                room.points[1] = user.getPoints();
                 room.connections[1] = client;
                 game.playerRooms.put(user.getId(), code);
                 Map<String, Object> waiting = Map.of("code", code, "mode", room.mode.name(),
@@ -308,10 +304,10 @@ final class MatchService {
         }
     }
 
-    Map<String, Object> tamDungTranBot(Users user, ClientHandler client) {
-        Match room = roomCuaNguoiChoi(user);
+    Map<String, Object> pauseBotMatch(Users user, ClientHandler client) {
+        Match room = requirePlayerRoom(user);
         synchronized (room) {
-            int slot = kiemTraThanhVien(room, user, client);
+            int slot = requireConnectedPlayer(room, user, client);
             if (room.mode != Match.Mode.BOT || slot != 0) {
                 throw new IllegalStateException("Chỉ có thể tạm dừng ván đấu với máy");
             }
@@ -319,7 +315,7 @@ final class MatchService {
                 throw new IllegalStateException("Ván đấu đã kết thúc");
             }
             room.paused = true;
-            game.turnTimeService.dungDongHo(room);
+            game.turnTimeService.stopTurnClock(room);
             return Map.of("status", "PAUSED");
         }
     }
@@ -329,8 +325,8 @@ final class MatchService {
     }
 
 
-    Map<String, Object> huyPhong(Users user, String rawCode) {
-        String code = chuanHoaMa(rawCode);
+    Map<String, Object> cancelRoom(Users user, String rawCode) {
+        String code = normalizeRoomCode(rawCode);
         Match room = game.rooms.get(code);
         if (room == null) return Map.of("status", "NOT_FOUND");
         synchronized (room) {
@@ -348,7 +344,7 @@ final class MatchService {
         }
     }
 
-    String taoMaPhong() {
+    String generateRoomCode() {
         StringBuilder code = new StringBuilder(6);
         do {
             code.setLength(0);
@@ -359,7 +355,7 @@ final class MatchService {
         return code.toString();
     }
 
-    Map<String, Object> phongDangCho() {
+    Map<String, Object> listWaitingRooms() {
         List<Map<String, Object>> waitingRooms = new ArrayList<>();
         for (Match room : game.rooms.values()) {
             synchronized (room) {
@@ -376,23 +372,23 @@ final class MatchService {
         return Map.of("game.rooms", waitingRooms);
     }
 
-    void phatTrangThai(Match room, String event) {
-        phatTrangThai(room, event, List.of());
+    void broadcastMatchState(Match room, String event) {
+        broadcastMatchState(room, event, List.of());
     }
 
-    void phatTrangThai(Match room, String event, List<MoveEvent> moveEvents) {
+    void broadcastMatchState(Match room, String event, List<MoveEvent> moveEvents) {
         if (room.state == null) return;
         int[] remaining = room.remainingMs.clone();
         if (!room.paused && !room.turnClockPaused && !room.state.isOver()) {
             int slot = room.state.turn();
             remaining[slot] = Math.max(0, remaining[slot]
-                    - game.turnTimeService.thoiGianDaDung(room, slot, System.nanoTime()));
+                    - game.turnTimeService.timeUsed(room, slot, System.nanoTime()));
         }
         int[] dan = new int[GameState.PIT_COUNT];
         boolean[] quan = new boolean[GameState.PIT_COUNT];
         for (int pit = 0; pit < GameState.PIT_COUNT; pit++) {
-            dan[pit] = room.state.danAt(pit);
-            quan[pit] = room.state.hasQuan(pit);
+            dan[pit] = room.state.seedsAt(pit);
+            quan[pit] = room.state.hasMandarin(pit);
         }
         Map<String, Object> state = new LinkedHashMap<>();
         state.put("code", room.code);
@@ -433,14 +429,14 @@ final class MatchService {
         }
     }
 
-    private Match roomCuaNguoiChoi(Users user) {
+    private Match requirePlayerRoom(Users user) {
         String code = game.playerRooms.get(user.getId());
         Match room = code == null ? null : game.rooms.get(code);
         if (room == null) throw new IllegalArgumentException("Bạn hiện không ở trong trận đấu");
         return room;
     }
 
-    MatchCompletion ketQua(Match room, GameState state, String reason, int[] used) {
+    MatchCompletion createMatchCompletion(Match room, GameState state, String reason, int[] used) {
         return game.matchResultService.createCompletion(
                 state,
                 room.mode == Match.Mode.RANKED,
@@ -448,38 +444,38 @@ final class MatchService {
                 used[0], used[1], reason);
     }
 
-    Map<String, Object> taoPhong(Users user, ClientHandler client) {
+    Map<String, Object> createRoom(Users user, ClientHandler client) {
         synchronized (game.matchmakingLock) {
-            kiemTraChuaTrongTran(user);
-            String code = taoMaPhong();
+            ensurePlayerAvailable(user);
+            String code = generateRoomCode();
             Match room = new Match(code, Match.Mode.RANKED, GameService.RANKED_TIME_CONTROL_MS);
             room.playerIds[0] = user.getId();
-            room.playerNames[0] = user.getTenDangNhap();
+            room.playerNames[0] = user.getUsername();
             room.ratings[0] = user.getRating();
-            room.points[0] = user.getDiem();
+            room.points[0] = user.getPoints();
             room.connections[0] = client;
             game.rooms.put(code, room);
             game.playerRooms.put(user.getId(), code);
-            room.roomExpiryTask = game.scheduler.schedule(() -> game.reconnectService.hetHanPhongCho(room), 1, TimeUnit.MINUTES);
+            room.roomExpiryTask = game.scheduler.schedule(() -> game.reconnectService.expireWaitingRoom(room), 1, TimeUnit.MINUTES);
             emit(client, "room_waiting", Map.of("code", code, "mode", "RANKED",
-                    "playerNames", List.of(user.getTenDangNhap())));
+                    "playerNames", List.of(user.getUsername())));
             return Map.of("code", code, "mode", "RANKED", "status", "WAITING",
-                    "playerNames", List.of(user.getTenDangNhap()), "expiresInMs", 60_000);
+                    "playerNames", List.of(user.getUsername()), "expiresInMs", 60_000);
         }
     }
 
-    Map<String, Object> trangThai(Users user, ClientHandler client, String rawCode) {
-        Match room = game.rooms.get(chuanHoaMa(rawCode));
+    Map<String, Object> requestMatchState(Users user, ClientHandler client, String rawCode) {
+        Match room = game.rooms.get(normalizeRoomCode(rawCode));
         if (room == null) throw new IllegalArgumentException("Không tìm thấy trận đấu");
         synchronized (room) {
-            kiemTraNguoiChoi(room, user, client);
-            phatTrangThai(room, "state");
+            requireActivePlayer(room, user, client);
+            broadcastMatchState(room, "state");
             return Map.of("status", "SENT");
         }
     }
 
-    private int kiemTraNguoiChoi(Match room, Users user, ClientHandler client) {
-        int slot = viTriNguoiChoi(room, user.getId());
+    private int requireActivePlayer(Match room, Users user, ClientHandler client) {
+        int slot = findPlayerSlot(room, user.getId());
         if (slot < 0) throw new IllegalArgumentException("Bạn không thuộc trận đấu này");
         if (room.connections[slot] != client) {
             throw new IllegalStateException("Kết nối chưa được gắn với trận đấu; hãy gửi reconnect");
@@ -490,14 +486,14 @@ final class MatchService {
         return slot;
     }
 
-    int viTriNguoiChoi(Match room, long userId) {
+    int findPlayerSlot(Match room, long userId) {
         if (room.playerIds[0] == userId) return 0;
         if (room.playerIds[1] == userId) return 1;
         return -1;
     }
 
-    void ketThucTrongPhong(Match room, MatchCompletion completion) {
-        game.turnTimeService.dungDongHo(room);
+    void completeRoomMatch(Match room, MatchCompletion completion) {
+        game.turnTimeService.stopTurnClock(room);
         room.paused = false;
         room.completion = completion;
         room.completedAtMillis = System.currentTimeMillis();

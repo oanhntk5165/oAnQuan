@@ -1,7 +1,5 @@
-/* =========================================================
-   6) GAME BOARD / TRẬN ĐẤU CHÍNH
-   - Đây là phần quan trọng nhất; mọi thay đổi về kích thước ô đều điều chỉnh ở đây.
-   ========================================================= */
+/* Định dạng các thành phần giao diện trận đấu. */
+
 .game-layout {
   position: relative;
   min-height: 100vh;

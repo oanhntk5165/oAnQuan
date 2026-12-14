@@ -1,8 +1,5 @@
-/* =========================================================
-   8) RESPONSIVE / MOBILE
-   - Tối ưu layout cho màn hình 700px trở xuống.
-   - Chỉ cần chỉnh bên dưới nếu muốn tăng tốc độ tương thích mobile.
-   ========================================================= */
+/* Điều chỉnh bố cục giao diện theo kích thước màn hình. */
+
 @media (max-width:700px) {
   .redesigned-lobby { padding: 22px 0; }
   .home-dashboard { grid-template-columns: 1fr; gap: 8px; margin-bottom: 14px; }

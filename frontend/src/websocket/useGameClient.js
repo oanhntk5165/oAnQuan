@@ -1,12 +1,8 @@
-/**
- * Quản lý kết nối WebSocket của ứng dụng: gửi action, ghép phản hồi với yêu cầu đang
- * chờ, nhận sự kiện trận/cộng đồng và khôi phục phiên sau khi tải lại hoặc mất mạng.
- * Hook cung cấp trạng thái kết nối, tài khoản và bàn cờ cho các màn hình frontend.
- */
+/* Thiết lập WebSocket, gửi yêu cầu JSON, xử lý phản hồi và tự kết nối lại. */
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import { WS_URL } from "../config/config.js";
 
-// Quản lý WebSocket, phiên đăng nhập và state/event server cho toàn ứng dụng.
 export default function useGameClient(addNotice) {
   const socketRef = useRef(null);
   const pendingRef = useRef([]);
@@ -22,7 +18,6 @@ export default function useGameClient(addNotice) {
   const [onlineCount, setOnlineCount] = useState(null);
   const [rematchStatus, setRematchStatus] = useState("none");
 
-  // Gửi action JSON và ghép phản hồi ok/error vào request đang chờ theo thứ tự.
   const request = useCallback((action, fields = {}) => new Promise((resolve, reject) => {
     const socket = socketRef.current;
     if (!socket || socket.readyState !== WebSocket.OPEN) {
@@ -33,7 +28,6 @@ export default function useGameClient(addNotice) {
     socket.send(JSON.stringify({ action, ...fields }));
   }), []);
 
-  // Mở socket, khôi phục phiên lưu, nhận event server và tự kết nối lại.
   useEffect(() => {
     let active = true;
     let retryTimer;
@@ -86,7 +80,6 @@ export default function useGameClient(addNotice) {
         setOnlineCount(null);
         setConnectionIssue(true);
       });
-      // Event cập nhật state realtime; ok/error sẽ hoàn tất request đang chờ.
       socket.addEventListener("message", (event) => {
         let message;
         try {
@@ -168,9 +161,13 @@ export default function useGameClient(addNotice) {
         }
         const pending = pendingRef.current.shift();
         if (message.type === "error") {
-          pending?.reject(new Error(message.message || "Đã có lỗi xảy ra."));
+          if (pending !== null && pending !== undefined) {
+            pending.reject(new Error(message.message || "Đã có lỗi xảy ra."));
+          }
         } else if (message.type === "ok") {
-          pending?.resolve(message.data || {});
+          if (pending !== null && pending !== undefined) {
+            pending.resolve(message.data || {});
+          }
         }
       });
     }
@@ -184,7 +181,6 @@ export default function useGameClient(addNotice) {
     };
   }, [addNotice, request]);
 
-  // Đăng ký chỉ báo thành công; đăng nhập lưu token và khôi phục trận nếu có.
   const authenticate = useCallback(async (mode, credentials) => {
     try {
       const action = mode === "login" ? "login" : "register";
@@ -209,7 +205,6 @@ export default function useGameClient(addNotice) {
     }
   }, [addNotice, request]);
 
-  // Gắn token vào action nghiệp vụ, sau đó cập nhật state theo kết quả server.
   const act = useCallback(async (action, fields = {}) => {
     if (!auth) return;
     try {
@@ -305,3 +300,5 @@ export default function useGameClient(addNotice) {
     clearFinishedGame,
   };
 }
+
+

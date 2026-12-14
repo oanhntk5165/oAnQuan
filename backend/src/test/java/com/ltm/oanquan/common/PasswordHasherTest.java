@@ -1,3 +1,5 @@
+/* Kiểm thử chức năng băm và xác minh mật khẩu. */
+
 package com.ltm.oanquan.common;
 
 import org.junit.jupiter.api.Test;
@@ -6,36 +8,36 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Kiểm tra mật khẩu hợp lệ/sai, salt riêng, dữ liệu lưu lỗi và độ dài hash. */
+
 class PasswordHasherTest {
 
     @Test
-    void matKhauDungDuocChapNhan() {
-        String bam = PasswordHasher.bam("abc123");
-        assertTrue(PasswordHasher.kiemTra("abc123", bam));
+    void acceptsCorrectPassword() {
+        String bam = PasswordHasher.hashPassword("abc123");
+        assertTrue(PasswordHasher.verify("abc123", bam));
     }
 
     @Test
-    void matKhauSaiBiTuChoi() {
-        String bam = PasswordHasher.bam("abc123");
-        assertFalse(PasswordHasher.kiemTra("abc124", bam));
-        assertFalse(PasswordHasher.kiemTra("", bam));
+    void rejectsIncorrectPassword() {
+        String bam = PasswordHasher.hashPassword("abc123");
+        assertFalse(PasswordHasher.verify("abc124", bam));
+        assertFalse(PasswordHasher.verify("", bam));
     }
 
     @Test
-    void cungMatKhauNhungMuoiKhacNhauThiBamKhacNhau() {
-        assertNotEquals(PasswordHasher.bam("abc123"), PasswordHasher.bam("abc123"));
+    void differentSaltProducesDifferentHash() {
+        assertNotEquals(PasswordHasher.hashPassword("abc123"), PasswordHasher.hashPassword("abc123"));
     }
 
     @Test
-    void chuoiLuuSaiDinhDangThiTraVeFalse() {
-        assertFalse(PasswordHasher.kiemTra("abc123", "khong phai chuoi bam"));
-        assertFalse(PasswordHasher.kiemTra("abc123", null));
-        assertFalse(PasswordHasher.kiemTra(null, PasswordHasher.bam("abc123")));
+    void isStoredHashFormatInvalid() {
+        assertFalse(PasswordHasher.verify("abc123", "khong phai chuoi bam"));
+        assertFalse(PasswordHasher.verify("abc123", null));
+        assertFalse(PasswordHasher.verify(null, PasswordHasher.hashPassword("abc123")));
     }
 
     @Test
-    void chuoiBamKhongQuaDaiChoCotCsdl() {
-        assertTrue(PasswordHasher.bam("abc123").length() <= 100);
+    void hashStringWithinColumnLimit() {
+        assertTrue(PasswordHasher.hashPassword("abc123").length() <= 100);
     }
 }

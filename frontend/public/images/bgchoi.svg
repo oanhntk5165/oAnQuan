@@ -1,3 +1,4 @@
+<!-- Định nghĩa thành phần bgchoi của dự án. -->
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1490" height="634" viewBox="0 0 1490 634" preserveAspectRatio="none">
  <defs>
   <radialGradient id="paper" cx="51%" cy="46%" r="80%"><stop stop-color="#fffaf0"/><stop offset=".7" stop-color="#fff4db"/><stop offset="1" stop-color="#f6e5bf"/></radialGradient>
@@ -6,16 +7,16 @@
   <filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".36" numOctaves="2" seed="3" stitchTiles="stitch" result="n"/><feColorMatrix in="n" type="saturate" values="0"/><feComponentTransfer><feFuncA type="linear" slope=".035"/></feComponentTransfer></filter>
   <g id="cloud" fill="none" stroke="#eabf69" stroke-width="3.4" stroke-linecap="round" opacity=".48"><path d="M0 34 Q20 30 34 19 Q49 8 63 16 Q70 -1 92 4 Q108 8 111 21 Q128 13 143 24 Q151 32 167 30"/><path d="M25 36 Q49 29 58 23 Q64 14 78 19 Q89 24 83 35 Q76 43 67 35 Q62 29 69 26"/><path d="M78 36 Q97 47 118 35 Q129 29 143 34"/></g>
  </defs>
- <!-- Square, opaque background -->
+ 
  <rect width="1490" height="634" fill="url(#paper)"/>
  <rect width="1490" height="634" fill="#ad8f55" filter="url(#grain)" opacity=".37"/>
- <!-- understated cream watercolor glow -->
+ 
  <ellipse cx="780" cy="290" rx="640" ry="270" fill="#fffdf3" opacity=".27"/>
- <!-- lower landscape only, leaving large usable central area -->
+ 
  <path d="M0 578 Q95 535 205 555 Q312 573 399 559 Q524 539 615 576 Q720 605 850 578 Q940 557 1038 580 Q1197 616 1323 571 Q1415 542 1490 565 L1490 634 H0Z" fill="url(#mist)"/>
  <path d="M0 604 Q195 581 315 608 Q438 592 566 619 Q723 598 851 617 Q1000 589 1151 613 Q1310 586 1490 603 V634 H0Z" fill="#c7d3a3" opacity=".22"/>
  <path d="M0 620 Q175 599 278 624 Q423 613 546 632 Q712 603 879 629 Q1060 612 1227 627 Q1392 603 1490 621 V634 H0Z" fill="#a1b886" opacity=".13"/>
- <!-- Top-right bamboo: narrow, drooping leaves matched to reference -->
+ 
  <g id="bamboo-corner" opacity=".88">
  <path d="M1508 -22 Q1464 11 1418 31 Q1368 54 1315 72 Q1275 83 1215 88" fill="none" stroke="#839666" stroke-width="4.2" stroke-linecap="round"/>
  <path d="M1434 25 Q1420 59 1390 82 M1342 62 Q1334 101 1303 118 M1471 5 Q1463 45 1461 78" fill="none" stroke="#879c6c" stroke-width="2.8" stroke-linecap="round"/>
@@ -37,10 +38,10 @@
  <path d="M1407.0 43.0 Q1391.6 69.1 1385.0 137.0 Q1400.2 95.9 1407.0 43.0Z" fill="#8ca477"/>
  <path d="M1340.0 66.0 Q1334.7 98.5 1352.0 171.0 Q1352.0 123.1 1340.0 66.0Z" fill="#789567"/>
  </g>
- <!-- Delicate floating cloud top right -->
+ 
  <g transform="translate(1130 34) scale(.8)"><use xlink:href="#cloud"/></g>
  <g transform="translate(1295 10) scale(.42)"><use xlink:href="#cloud"/></g>
- <!-- faint cloud at lower left -->
+ 
  <g transform="translate(76 521) scale(.68)"><use xlink:href="#cloud"/></g>
- <!-- no rounded corners, no labels, no UI -->
+ 
 </svg>

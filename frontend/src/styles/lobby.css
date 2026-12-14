@@ -1,8 +1,5 @@
-/* =========================================================
-   7) LOBBY / CHỌN CHẾ ĐỘ CHƠI
-   - quick / local / ranked
-   - Create room / Join room / Matchmaking UI
-   ========================================================= */
+/* Định dạng giao diện sảnh và chọn chế độ chơi. */
+
 .redesigned-lobby { max-width: 1000px; margin: 0 auto; padding: clamp(34px, 7vh, 76px) 0; }
 .lobby-title { margin: 12px 0 28px; color: var(--forest); font: 900 clamp(28px, 4vw, 42px) "Nunito", sans-serif; }
 .home-dashboard { display: grid; grid-template-columns: minmax(220px, .75fr) minmax(0, 2fr); gap: 14px; align-items: stretch; margin-bottom: 24px; }

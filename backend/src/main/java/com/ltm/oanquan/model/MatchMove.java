@@ -1,9 +1,11 @@
+/* Biểu diễn dữ liệu nước đi được lưu trong lịch sử trận đấu. */
+
 package com.ltm.oanquan.model;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/** Ánh xạ một hàng của {@code match_moves}, gồm nước đi và trạng thái bàn sau nước đó. */
+
 public record MatchMove(
         long matchId,
         int moveNo,
@@ -15,7 +17,7 @@ public record MatchMove(
         int timeSpentMs,
         String boardAfter
 ) {
-    /** Đổi tên trường database sang cấu trúc payload mà màn hình chi tiết trận đang dùng. */
+    
     public Map<String, Object> toPayload() {
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("moveNo", moveNo);

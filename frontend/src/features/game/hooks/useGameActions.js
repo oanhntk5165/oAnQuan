@@ -1,11 +1,8 @@
-/**
- * Gom các thao tác cấp trận như đầu hàng, xác nhận hành động và thoát trận. Hook
- * kiểm tra trạng thái đang chờ rồi gọi callback mà GameScreen cung cấp, giúp các nút
- * và hộp thoại dùng chung một luồng xử lý.
- */
+/* Xử lý các thao tác bỏ lượt, đầu hàng và thoát trận. */
+
 import { useRef, useState } from "react";
 
-// Gom xác nhận bỏ lượt/đầu hàng/thoát để component nối với giao diện.
+
 export default function useGameActions({ board, onAction, onExitLocal }) {
   const [confirmAction, setConfirmAction] = useState("");
   const [confirmExit, setConfirmExit] = useState(false);
@@ -22,7 +19,7 @@ export default function useGameActions({ board, onAction, onExitLocal }) {
     if (action && !isAnimating && !isTurnNoticeVisible) void onAction(action);
   }
 
-// LOCAL thoát tại chỗ; BOT và online gửi action kết thúc trận lên server.
+
   async function exitMatch() {
     setConfirmExit(false);
     if (board.mode === "LOCAL") {

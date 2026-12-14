@@ -1,41 +1,39 @@
-/**
- * Đối tượng tài khoản dùng chung giữa DAO, service và server; lưu thông tin người
- * chơi đã đọc từ bảng {@code users} hoặc chuẩn bị để các tầng nghiệp vụ xử lý.
- */
+/* Lưu thông tin tài khoản, mật khẩu đã băm, điểm và rating. */
+
 package com.ltm.oanquan.model;
 
 import java.time.Instant;
 
-/** Model ánh xạ các cột tài khoản trong {@code users}; luật tính thứ hạng nằm ở package {@code ranking}. */
+
 public class Users {
 
     private long id;
-    private String tenDangNhap;
-    private String matKhauBam;
-    private int diem;
+    private String username;
+    private String passwordHash;
+    private int points;
     private int rating;
     private Instant createdAt;
 
-    /** Constructor rỗng phục vụ các mapper/serializer cần khởi tạo bean. */
+    
     public Users() {
     }
 
-    /** Tạo người dùng không có rating tách biệt; rating mặc định bằng 0. */
-    public Users(long id, String tenDangNhap, String matKhauBam, int diem) {
-        this(id, tenDangNhap, matKhauBam, diem, 0);
+    
+    public Users(long id, String username, String passwordHash, int points) {
+        this(id, username, passwordHash, points, 0);
     }
 
-    /** Tạo model đầy đủ từ dữ liệu tài khoản đã đọc hoặc vừa đăng ký. */
-    public Users(long id, String tenDangNhap, String matKhauBam, int diem, int rating) {
-        this(id, tenDangNhap, matKhauBam, diem, rating, null);
+    
+    public Users(long id, String username, String passwordHash, int points, int rating) {
+        this(id, username, passwordHash, points, rating, null);
     }
 
-    public Users(long id, String tenDangNhap, String matKhauBam, int diem,
+    public Users(long id, String username, String passwordHash, int points,
                  int rating, Instant createdAt) {
         this.id = id;
-        this.tenDangNhap = tenDangNhap;
-        this.matKhauBam = matKhauBam;
-        this.diem = diem;
+        this.username = username;
+        this.passwordHash = passwordHash;
+        this.points = points;
         this.rating = rating;
         this.createdAt = createdAt;
     }
@@ -43,14 +41,14 @@ public class Users {
     public long getId() { return id; }
     public void setId(long id) { this.id = id; }
 
-    public String getTenDangNhap() { return tenDangNhap; }
-    public void setTenDangNhap(String tenDangNhap) { this.tenDangNhap = tenDangNhap; }
+    public String getUsername() { return username; }
+    public void setUsername(String username) { this.username = username; }
 
-    public String getMatKhauBam() { return matKhauBam; }
-    public void setMatKhauBam(String matKhauBam) { this.matKhauBam = matKhauBam; }
+    public String getPasswordHash() { return passwordHash; }
+    public void setPasswordHash(String passwordHash) { this.passwordHash = passwordHash; }
 
-    public int getDiem() { return diem; }
-    public void setDiem(int diem) { this.diem = diem; }
+    public int getPoints() { return points; }
+    public void setPoints(int points) { this.points = points; }
 
     public int getRating() { return rating; }
     public void setRating(int rating) { this.rating = rating; }

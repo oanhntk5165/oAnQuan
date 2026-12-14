@@ -1,8 +1,5 @@
-/* =========================================================
-   12) HOME / GIAO DIỆN TRANG CHỦ
-   - Nền trang chủ, logo, thanh điều hướng, thẻ chọn chế độ và bàn cờ minh họa.
-   - Chỉnh tại đây khi cần căn bố cục trang chủ theo màn hình; kích thước dùng biến --scene-unit.
-   ========================================================= */
+/* Định dạng giao diện trang chủ. */
+
 .app-shell-menu {
   --scene-unit: min(calc(100vw / 1672), calc(100dvh / 941));
   background: #fff0da url("/images/background.svg") center / 100% 100% no-repeat;
@@ -75,5 +72,3 @@
   .lobby-tip { width: 100%; margin-top: 24px; padding: 14px; gap: 10px; flex-wrap: wrap; font-size: 14px; text-align: center; }
   .lobby-tip span { width: 100%; }
 }
-
-

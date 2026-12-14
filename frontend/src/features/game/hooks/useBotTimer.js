@@ -1,10 +1,8 @@
-/**
- * Đếm thời gian đã trôi qua của ván chơi với bot để hiển thị trên giao diện; bộ đếm
- * được khởi động lại khi sang ván mới và không tiếp tục sau khi trận kết thúc.
- */
+/* Theo dõi thời gian thi đấu khi chơi với máy. */
+
 import { useEffect, useState } from "react";
 
-// Đếm thời gian trong ván BOT; dừng khi ván kết thúc hoặc bị tạm dừng.
+
 export default function useBotTimer(board, gamePaused) {
   const [botElapsedSeconds, setBotElapsedSeconds] = useState(0);
 

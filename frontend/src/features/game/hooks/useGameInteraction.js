@@ -1,8 +1,5 @@
-/**
- * Quản lý ô đang chọn, các ô có quân hợp lệ và việc gửi nước đi. Hook khóa thao tác
- * khi không phải lượt người chơi, trận đã kết thúc, đang tạm dừng hoặc hoạt ảnh/chuyển
- * lượt chưa chạy xong.
- */
+/* Xử lý chọn ô và gửi nước đi theo hướng người chơi chọn. */
+
 import { useEffect, useMemo, useState } from "react";
 
 const PLAYER_PITS = {
@@ -10,7 +7,7 @@ const PLAYER_PITS = {
   1: [7, 8, 9, 10, 11],
 };
 
-// Tính các ô hợp lệ theo lượt/state và chuyển lựa chọn thành action move.
+
 export default function useGameInteraction({
   board,
   playerSlot,
@@ -20,7 +17,7 @@ export default function useGameInteraction({
   onAction,
 }) {
   const [selectedPit, setSelectedPit] = useState(null);
-  // Chỉ tính lại danh sách khi board hoặc điều kiện tương tác thay đổi.
+  
   const legalPits = useMemo(() => {
     if (
       !board ||
@@ -51,7 +48,7 @@ export default function useGameInteraction({
     setSelectedPit(pit);
   }
 
-  // Chuẩn hoá hướng theo hàng bàn cờ rồi gửi vị trí/hướng cho handler.
+  
   function sendMove(direction) {
     if (
       isAnimating ||

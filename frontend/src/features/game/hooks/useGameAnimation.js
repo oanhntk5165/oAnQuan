@@ -1,8 +1,5 @@
-/**
- * Phát lần lượt các sự kiện nhặt/rải/ăn/bù quân theo thời gian. Hook tạo bàn cờ
- * trung gian để giao diện vẽ hoạt ảnh, đồng thời báo lượt đang được phát và lúc
- * hoạt ảnh kết thúc để các thao tác khác không chen vào giữa nước đi.
- */
+/* Điều phối hiệu ứng nước đi và âm thanh trên bàn chơi. */
+
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   ANIMATION_END_DELAY_MS,
@@ -11,7 +8,7 @@ import {
   copyBoardForAnimation,
 } from "../logic/animationLogic.js";
 
-// Biến moveEvents thành frame tuần tự; board gốc vẫn là trạng thái cuối từ server.
+
 export default function useGameAnimation(board, onPlayStoneSound) {
   const [animationBoard, setAnimationBoard] = useState(null);
   const [animationTurn, setAnimationTurn] = useState(null);
@@ -23,7 +20,7 @@ export default function useGameAnimation(board, onPlayStoneSound) {
   const soundRef = useRef(onPlayStoneSound);
   soundRef.current = onPlayStoneSound;
 
-  // Cập nhật frame trước lúc vẽ để tránh nháy giữa state cũ và nước đi mới.
+  
   useLayoutEffect(() => {
     const previousBoard = boardRef.current;
     boardRef.current = board;
@@ -91,7 +88,7 @@ export default function useGameAnimation(board, onPlayStoneSound) {
     playNext();
   }, [board]);
 
-// Dọn timer và hàng đợi khi component rời màn hình.
+
   useEffect(() => () => {
     if (timerRef.current !== null) window.clearTimeout(timerRef.current);
     queueRef.current = [];

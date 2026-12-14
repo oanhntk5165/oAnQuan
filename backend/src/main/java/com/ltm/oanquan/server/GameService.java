@@ -1,7 +1,5 @@
-/**
- * Điểm điều phối các dịch vụ trận phía server. Lớp nối ghép trận, trận đang chạy,
- * bộ đếm lượt và kết nối lại; các thao tác cụ thể được chuyển tới service chuyên trách.
- */
+/* Quản lý phòng, người chơi và điều phối các chức năng thi đấu online. */
+
 package com.ltm.oanquan.server;
 
 import com.ltm.oanquan.model.Match;
@@ -22,7 +20,6 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 
-/** Lớp mặt tiền chuyển yêu cầu tới service phòng, ghép trận, đồng hồ lượt và kết nối lại. */
 final class GameService implements AutoCloseable {
     static final String ROOM_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
     static final SecureRandom RANDOM = new SecureRandom();
@@ -57,32 +54,31 @@ final class GameService implements AutoCloseable {
         this.reconnectService = new ReconnectService(this);
     }
 
-    Map<String, Object> taoPhong(Users user, ClientHandler client) { return matchService.taoPhong(user, client); }
-    Map<String, Object> phongDangCho() { return matchService.phongDangCho(); }
-    Map<String, Object> thamGiaPhong(Users user, ClientHandler client, String code) { return matchService.thamGiaPhong(user, client, code); }
-    Map<String, Object> batDauPhong(Users user, ClientHandler client, String code) { return matchService.batDauPhong(user, client, code); }
-    Map<String, Object> taoTranBot(Users user, ClientHandler client, boolean userGoesFirst) { return matchService.taoTranBot(user, client, userGoesFirst); }
-    Map<String, Object> tamDungTranBot(Users user, ClientHandler client) { return matchService.tamDungTranBot(user, client); }
-    Map<String, Object> tiepTucTranBot(Users user, ClientHandler client) { return matchService.tiepTucTranBot(user, client); }
-    Map<String, Object> timTran(Users user, ClientHandler client) { return matchmakingService.timTran(user, client); }
-    Map<String, Object> huyTimTran(Users user) { return matchmakingService.huyTimTran(user); }
-    Map<String, Object> diChuyen(Users user, ClientHandler client, int position, int direction) { return matchService.diChuyen(user, client, position, direction); }
-    Map<String, Object> boLuot(Users user, ClientHandler client) { return matchService.boLuot(user, client); }
-    Map<String, Object> taiDau(Users user, ClientHandler client) { return matchService.taiDau(user, client); }
-    Map<String, Object> thoatTran(Users user, ClientHandler client) { return matchService.thoatTran(user, client); }
-    Map<String, Object> dauHang(Users user, ClientHandler client) { return matchService.dauHang(user, client); }
-    Map<String, Object> trangThai(Users user, ClientHandler client, String code) { return matchService.trangThai(user, client, code); }
-    Map<String, Object> ketNoiLai(Users user, ClientHandler client, String code) { return reconnectService.ketNoiLai(user, client, code); }
-    Map<String, Object> huyPhong(Users user, String code) { return matchService.huyPhong(user, code); }
-    void ngatKetNoi(ClientHandler client) { reconnectService.ngatKetNoi(client); }
+    Map<String, Object> createRoom(Users user, ClientHandler client) { return matchService.createRoom(user, client); }
+    Map<String, Object> listWaitingRooms() { return matchService.listWaitingRooms(); }
+    Map<String, Object> joinRoom(Users user, ClientHandler client, String code) { return matchService.joinRoom(user, client, code); }
+    Map<String, Object> startRoomMatch(Users user, ClientHandler client, String code) { return matchService.startRoomMatch(user, client, code); }
+    Map<String, Object> createBotMatch(Users user, ClientHandler client, boolean userGoesFirst) { return matchService.createBotMatch(user, client, userGoesFirst); }
+    Map<String, Object> pauseBotMatch(Users user, ClientHandler client) { return matchService.pauseBotMatch(user, client); }
+    Map<String, Object> resumeBotMatch(Users user, ClientHandler client) { return matchService.resumeBotMatch(user, client); }
+    Map<String, Object> findMatch(Users user, ClientHandler client) { return matchmakingService.findMatch(user, client); }
+    Map<String, Object> cancelMatchmaking(Users user) { return matchmakingService.cancelMatchmaking(user); }
+    Map<String, Object> playMove(Users user, ClientHandler client, int position, int direction) { return matchService.playMove(user, client, position, direction); }
+    Map<String, Object> passTurn(Users user, ClientHandler client) { return matchService.passTurn(user, client); }
+    Map<String, Object> requestRematch(Users user, ClientHandler client) { return matchService.requestRematch(user, client); }
+    Map<String, Object> exitMatch(Users user, ClientHandler client) { return matchService.exitMatch(user, client); }
+    Map<String, Object> resign(Users user, ClientHandler client) { return matchService.resign(user, client); }
+    Map<String, Object> requestMatchState(Users user, ClientHandler client, String code) { return matchService.requestMatchState(user, client, code); }
+    Map<String, Object> reconnect(Users user, ClientHandler client, String code) { return reconnectService.reconnect(user, client, code); }
+    Map<String, Object> cancelRoom(Users user, String code) { return matchService.cancelRoom(user, code); }
+    void handleDisconnect(ClientHandler client) { reconnectService.handleDisconnect(client); }
 
-    // Giữ các điểm gọi tương thích cho những phần kiểm tra truy cập bằng reflection.
-    void batDauDongHo(Match room) { turnTimeService.batDauDongHo(room); }
-    void batDauDongHo(Match room, int previousMoveEventCount) { turnTimeService.batDauDongHo(room, previousMoveEventCount); }
-    int thoiGianDaDung(Match room, int slot, long now) { return turnTimeService.thoiGianDaDung(room, slot, now); }
-    private void xuLyHetGio(Match room, int slot) { turnTimeService.xuLyHetGio(room, slot); }
-    private void hetHanKetNoiLai(Match room, int slot) { reconnectService.hetHanKetNoiLai(room, slot); }
-    private void hetHanPhongCho(Match room) { reconnectService.hetHanPhongCho(room); }
+    void startTurnClock(Match room) { turnTimeService.startTurnClock(room); }
+    void startTurnClock(Match room, int previousMoveEventCount) { turnTimeService.startTurnClock(room, previousMoveEventCount); }
+    int timeUsed(Match room, int slot, long now) { return turnTimeService.timeUsed(room, slot, now); }
+    private void handleTimeout(Match room, int slot) { turnTimeService.handleTimeout(room, slot); }
+    private void expireReconnectGracePeriod(Match room, int slot) { reconnectService.expireReconnectGracePeriod(room, slot); }
+    private void expireWaitingRoom(Match room) { reconnectService.expireWaitingRoom(room); }
 
     @Override
     public void close() { scheduler.shutdownNow(); }

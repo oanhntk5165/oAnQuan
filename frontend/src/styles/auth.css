@@ -1,8 +1,5 @@
-/* =========================================================
-   AUTH / ĐĂNG NHẬP, ĐĂNG KÝ
-   - Giao diện xác thực: nền, logo, khung biểu mẫu, ô nhập và nút đăng nhập.
-   - Chỉnh tại đây khi cần thay đổi bố cục hoặc kích thước màn hình đăng nhập, đăng ký.
-   ========================================================= */
+/* Định dạng giao diện đăng nhập và đăng ký. */
+
 .app-shell-auth { --auth-unit: clamp(.72px, calc((100dvh - 150px) / 690), 1px); background: #fff0d9 url('/images/background.svg') center / cover no-repeat; overflow-y: auto; }
 .app-shell-auth::before, .app-shell-auth::after { display: none; }
 .auth-brand { position: absolute; top: 0; left: 20px; width: clamp(260px, 27vw, 490px); height: 100px; overflow: hidden; z-index: 2; pointer-events: none; }
@@ -48,5 +45,3 @@
   .app-shell-auth .auth-submit { padding-inline: 35px; font-size: 23px; }
   .app-shell-auth .auth-submit > svg { right: 16px; width: 22px; }
 }
-
-

@@ -1,8 +1,5 @@
-/**
- * Màn hình tổng của một ván: kết hợp các hook điều khiển với phần đầu trận, bàn cờ
- * và hộp thoại. Component xác định vị trí hai người chơi, trạng thái lượt, tạm dừng,
- * bộ đếm giờ và thời điểm cho phép thao tác trong khi hoạt ảnh đang chạy.
- */
+/* Kết hợp các thành phần giao diện và điều phối thao tác trong trận đấu. */
+
 import { useState } from "react";
 import GameControls from "./GameControls.jsx";
 import GameDialogs from "./GameDialogs.jsx";
@@ -16,7 +13,7 @@ import useGameInteraction from "../hooks/useGameInteraction.js";
 import useGameTimer from "../hooks/useGameTimer.js";
 import useTurnNotice from "../hooks/useTurnNotice.js";
 
-// Ghép các hook điều khiển trận và giao từng vùng giao diện cho component chuyên trách.
+
 export default function GameScreen({
   auth,
   board,

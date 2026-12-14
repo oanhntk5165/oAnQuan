@@ -1,3 +1,5 @@
+/* Kiểm thử dữ liệu được tạo từ trạng thái bàn chơi. */
+
 package com.ltm.oanquan.game.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -6,7 +8,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-/** Đảm bảo JSON lưu nước đi giữ các trường bàn cờ mà lịch sử trận cần đọc. */
+
 class GameStateSerializerTest {
 
     private final ObjectMapper objectMapper = new ObjectMapper();
@@ -15,7 +17,7 @@ class GameStateSerializerTest {
     @Test
     void serializesBoardFieldsUsedByPersistedMoves() throws Exception {
         GameState state = GameState.initial(1);
-        state.withDan(1, 2).withScore(0, 3);
+        state.withSeeds(1, 2).withScore(0, 3);
 
         var board = objectMapper.readTree(serializer.serialize(state));
 

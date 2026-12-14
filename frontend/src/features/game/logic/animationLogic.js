@@ -1,8 +1,5 @@
-/**
- * Các hàm thuần chuyển sự kiện của một nước đi thành trạng thái bàn cờ trung gian.
- * Hook hoạt ảnh dùng các kết quả này để lần lượt cập nhật giao diện mà không đổi
- * trạng thái trận chính nhận từ backend hoặc bộ luật local.
- */
+/* Cập nhật dữ liệu bàn chơi theo từng sự kiện để tạo hiệu ứng nước đi. */
+
 export const ANIMATION_STEP_DELAY_MS = 250;
 export const ANIMATION_END_DELAY_MS = 120;
 

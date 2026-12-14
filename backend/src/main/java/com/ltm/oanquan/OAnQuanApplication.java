@@ -1,7 +1,5 @@
-/**
- * Điểm khởi chạy backend. Spring Boot đọc cấu hình, tìm các thành phần được đánh dấu
- * và khởi tạo những dịch vụ HTTP/WebSocket để frontend có thể kết nối.
- */
+/* Khởi động ứng dụng Spring Boot của Server. */
+
 package com.ltm.oanquan;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -11,16 +9,16 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.Bean;
 
-// Điểm khởi chạy Spring Boot và cấu hình dịch vụ TCP dùng chung trong ứng dụng.
+
 @SpringBootApplication
 public class OAnQuanApplication {
 
-    // Khởi động ứng dụng Spring Boot.
+    
     public static void main(String[] args) {
         SpringApplication.run(OAnQuanApplication.class, args);
     }
 
-    // Tạo GameServer với giới hạn thời gian ván và thời gian chờ kết nối lại.
+    
     @Bean(destroyMethod = "close")
     TcpGameServer gameServer(
             ObjectMapper objectMapper,
