@@ -20,13 +20,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-/**
- * Bá»™ Ä‘iá»u há»£p giao thá»©c dÃ¹ng chung cho TCP vÃ  WebSocket: xÃ¡c thá»±c/kiá»ƒm tra request JSON,
- * gá»i service tÆ°Æ¡ng á»©ng vÃ  chuáº©n hÃ³a response hoáº·c lá»—i tráº£ vá» client.
- */
 public final class ClientHandler {
-
-    /** Limit a single JSON message so clients cannot submit oversized requests. */
     static final int MAX_REQUEST_LENGTH = 16_384;
 
     private final ObjectMapper json;
@@ -35,7 +29,6 @@ public final class ClientHandler {
     private final AtomicBoolean disconnected = new AtomicBoolean();
     private volatile Users currentUser;
 
-    /** Gáº¯n transport vá»›i cÃ¡c service dÃ¹ng chung; Ä‘Äƒng kÃ½ káº¿t ná»‘i Ä‘á»ƒ Ä‘áº¿m ngÆ°á»i online. */
     ClientHandler(ObjectMapper json, TcpGameServer server, ClientTransport transport) {
         this.json = json;
         this.server = server;
@@ -46,13 +39,13 @@ public final class ClientHandler {
     /** Xử lý một thông điệp JSON hoàn chỉnh; trả false nếu thông điệp vượt giới hạn kích thước. */
     synchronized boolean handleMessage(String message) {
         if (message.length() > MAX_REQUEST_LENGTH) {
-            sendError("YÃªu cáº§u vÆ°á»£t quÃ¡ giá»›i háº¡n kÃ­ch thÆ°á»›c");
+            sendError("Yêu cầu vượt quá giới hạn kích thước");
             return false;
         }
         try {
             JsonNode parsed = json.readTree(message);
             if (!(parsed instanceof ObjectNode request)) {
-                sendError("YÃªu cáº§u pháº£i lÃ  má»™t JSON object");
+                sendError("Yêu cầu phải là một JSON object");
                 return true;
             }
             String action = request.path("action").asText("");
@@ -62,12 +55,12 @@ public final class ClientHandler {
             sendError(e.getMessage());
         } catch (DaoException e) {
             logDatabaseFailure(e);
-            sendError("KhÃ´ng thá»ƒ hoÃ n táº¥t yÃªu cáº§u do lá»—i cÆ¡ sá»Ÿ dá»¯ liá»‡u");
+            sendError("Không thể hoàn tất yêu cầu do lỗi cơ sở dữ liệu");
         } catch (IOException e) {
-            sendError("JSON khÃ´ng há»£p lá»‡");
+            sendError("JSON không hợp lệ");
         } catch (RuntimeException e) {
             System.err.println("Client request failed: " + e.getMessage());
-            sendError("Lá»—i mÃ¡y chá»§");
+            sendError("Lỗi máy chủ");
         }
         return true;
     }
@@ -97,7 +90,6 @@ public final class ClientHandler {
         }
     }
 
-    /** Äá»‹nh tuyáº¿n má»™t action JSON vÃ  chuyá»ƒn lá»—i nghiá»‡p vá»¥/háº¡ táº§ng thÃ nh response chuáº©n. */
     private Object dispatch(String action, ObjectNode request) throws BusinessException {
         return switch (action) {
             case "register" -> dangKy(request);
@@ -146,18 +138,18 @@ public final class ClientHandler {
                     nguoiDung(request), this, request.path("code").asText(""));
             case "cancel_room" -> server.gameService().huyPhong(
                     nguoiDung(request), batBuocChuoi(request, "code"));
-            default -> throw new IllegalArgumentException("HÃ nh Ä‘á»™ng khÃ´ng Ä‘Æ°á»£c há»— trá»£");
+            default -> throw new IllegalArgumentException("Hành động không được hỗ trợ");
         };
     }
 
-    /** Táº¡o tÃ i khoáº£n má»›i vÃ  tráº£ payload há»“ sÆ¡ cÃ´ng khai sau khi Ä‘Äƒng kÃ½ thÃ nh cÃ´ng. */
+    /** Tạo tài khoản mới và trả payload hồ sơ công khai sau khi đăng ký thành công. */
     private Object dangKy(ObjectNode request) throws BusinessException {
         Users user = server.taiKhoan().dangKy(
                 batBuocChuoi(request, "username"), batBuocChuoi(request, "password"));
         return hoSo(user);
     }
 
-    /** XÃ¡c thá»±c, táº¡o session token vÃ  tráº£ thÃ´ng tin há»“ sÆ¡ cÃ¹ng token Ä‘Ã³. */
+    /** Xác thực, tạo session token và trả thông tin hồ sơ cùng token đó. */
     private Object dangNhap(ObjectNode request) throws BusinessException {
         Users user = server.taiKhoan().dangNhap(
                 batBuocChuoi(request, "username"), batBuocChuoi(request, "password"));
@@ -168,14 +160,12 @@ public final class ClientHandler {
         return response;
     }
 
-    /** Thu há»“i tráº¡ng thÃ¡i káº¿t ná»‘i tráº­n vÃ  xÃ³a xÃ¡c thá»±c cá»¥c bá»™ cá»§a client. */
     private Object dangXuat() {
         server.gameService().ngatKetNoi(this);
         currentUser = null;
         return Map.of("status", "SIGNED_OUT");
     }
 
-    /** Chá»‰ xuáº¥t cÃ¡c trÆ°á»ng há»“ sÆ¡ an toÃ n; khÃ´ng gá»­i hash máº­t kháº©u Ä‘áº¿n client. */
     private Map<String, Object> hoSo(Users user) {
         return Map.of("userId", user.getId(), "username", user.getTenDangNhap(),
                 "points", user.getDiem(), "rating", user.getRating(),
@@ -183,7 +173,6 @@ public final class ClientHandler {
                 "tier", Ranking.tenBac(Ranking.bac(user.getDiem())));
     }
 
-    /** Äá»c leaderboard vÃ  bá»• sung cáº¥p/báº­c suy ra tá»« Ä‘iá»ƒm hiá»‡n táº¡i. */
     private Object bangRanking(ObjectNode request) {
         int limit = request.path("limit").asInt(20);
         List<Map<String, Object>> players = server.userDao().bangRanking(limit).stream()
@@ -197,78 +186,74 @@ public final class ClientHandler {
         return Map.of("players", players);
     }
 
-    /** YÃªu cáº§u Ä‘Äƒng nháº­p vÃ  tráº£ lá»‹ch sá»­ tráº­n cá»§a tÃ i khoáº£n hiá»‡n táº¡i. */
+    /** Yêu cầu đăng nhập và trả lịch sử trận đấu của tài khoản hiện tại. */
     private Object lichSu(ObjectNode request) throws BusinessException {
         Users user = nguoiDung(request);
         int limit = request.path("limit").asInt(50);
         return Map.of("matches", server.matchDao().lichSu(user.getId(), limit));
     }
 
-    /** Tráº£ thá»‘ng kÃª cÃ¡c tráº­n Ä‘Ã£ káº¿t thÃºc cá»§a ngÆ°á»i chÆ¡i Ä‘Ã£ xÃ¡c thá»±c. */
+    /** Trả thống kê các trận đã kết thúc của người chơi đã xác thực. */
     private Object thongKe(ObjectNode request) throws BusinessException {
         Users user = nguoiDung(request);
         return Map.of("modes", server.matchDao().thongKe(user.getId()));
     }
 
-    /** Kiá»ƒm tra quyá»n sá»Ÿ há»¯u tráº­n trÆ°á»›c khi tráº£ chi tiáº¿t vÃ  danh sÃ¡ch nÆ°á»›c Ä‘i. */
+    /** Kiểm tra quyền sở hữu trận trước khi trả chi tiết và danh sách nước đi. */
     private Object chiTiet(ObjectNode request) throws BusinessException {
         Users user = nguoiDung(request);
         long matchId = request.path("matchId").asLong(-1);
-        if (matchId < 1) throw new IllegalArgumentException("matchId khÃ´ng há»£p lá»‡");
+        if (matchId < 1) throw new IllegalArgumentException("matchId không hợp lệ");
         Map<String, Object> detail = server.matchDao().chiTiet(matchId, user.getId());
-        if (detail == null) throw new IllegalArgumentException("KhÃ´ng tÃ¬m tháº¥y tráº­n Ä‘áº¥u");
+        if (detail == null) throw new IllegalArgumentException("Không tìm thấy trận đấu");
         return detail;
     }
 
-    /** XÃ¡c thá»±c báº±ng token request náº¿u cÃ³, náº¿u khÃ´ng dÃ¹ng tÃ i khoáº£n cá»§a káº¿t ná»‘i hiá»‡n táº¡i. */
+    /** Xác thực bằng token request nếu có, nếu không thì dùng tài khoản của kết nối hiện tại. */
     private Users nguoiDung(ObjectNode request) throws BusinessException {
         if (request.hasNonNull("token")) {
             Users user = server.sessions().tim(request.path("token").asText());
-            if (user == null) throw new BusinessException("PhiÃªn Ä‘Äƒng nháº­p khÃ´ng há»£p lá»‡ hoáº·c Ä‘Ã£ háº¿t háº¡n");
+            if (user == null) throw new BusinessException("Phiên đăng nhập không hợp lệ hoặc đã hết hạn");
             currentUser = user;
             return user;
         }
-        if (currentUser == null) throw new BusinessException("Vui lÃ²ng Ä‘Äƒng nháº­p");
+        if (currentUser == null) throw new BusinessException("Vui lòng đăng nhập");
         return currentUser;
     }
 
-    /** Táº£i láº¡i user tá»« DB sau xÃ¡c thá»±c Ä‘á»ƒ dÃ¹ng dá»¯ liá»‡u tÃ i khoáº£n má»›i nháº¥t. */
+    /** Tải lại user từ DB sau xác thực để dùng dữ liệu tài khoản mới nhất. */
     private Users nguoiDungMoi(ObjectNode request) throws BusinessException {
         Users authenticated = nguoiDung(request);
         Users current = server.userDao().timTheoId(authenticated.getId());
-        if (current == null) throw new BusinessException("TÃ i khoáº£n khÃ´ng cÃ²n tá»“n táº¡i");
+        if (current == null) throw new BusinessException("Tài khoản không còn tồn tại");
         return current;
     }
 
-    /** Äá»c trÆ°á»ng báº¯t buá»™c vÃ  tá»« chá»‘i giÃ¡ trá»‹ thiáº¿u, null, sai kiá»ƒu hoáº·c rá»—ng. */
     private String batBuocChuoi(ObjectNode request, String field) {
         JsonNode value = request.get(field);
         if (value == null || !value.isTextual() || value.asText().isEmpty()) {
-            throw new IllegalArgumentException("Thiáº¿u trÆ°á»ng " + field);
+            throw new IllegalArgumentException("Thiếu trường " + field);
         }
         return value.asText();
     }
 
-    /** Äá»c trÆ°á»ng sá»‘ nguyÃªn báº¯t buá»™c, khÃ´ng Ã©p kiá»ƒu tá»« giÃ¡ trá»‹ JSON khÃ¡c. */
     private int batBuocSoNguyen(ObjectNode request, String field) {
         JsonNode value = request.get(field);
         if (value == null || !value.canConvertToInt()) {
-            throw new IllegalArgumentException("TrÆ°á»ng " + field + " pháº£i lÃ  sá»‘ nguyÃªn");
+            throw new IllegalArgumentException("Trường " + field + " phải là số nguyên");
         }
         return value.asInt();
     }
 
-    /** Äá»c boolean tÃ¹y chá»n; dÃ¹ng giÃ¡ trá»‹ máº·c Ä‘á»‹nh náº¿u trÆ°á»ng khÃ´ng Ä‘Æ°á»£c gá»­i. */
     private boolean tuyChonBoolean(ObjectNode request, String field, boolean defaultValue) {
         JsonNode value = request.get(field);
         if (value == null) return defaultValue;
         if (!value.isBoolean()) {
-            throw new IllegalArgumentException("TrÆ°á»ng " + field + " pháº£i lÃ  boolean");
+            throw new IllegalArgumentException("Trường " + field + " phải là boolean");
         }
         return value.booleanValue();
     }
 
-    /** Gá»­i event server-push theo envelope chuáº©n cá»§a giao thá»©c. */
     synchronized void sendEvent(String event, Object data) {
         Map<String, Object> response = new LinkedHashMap<>();
         response.put("type", "event");
@@ -277,22 +262,19 @@ public final class ClientHandler {
         send(response);
     }
 
-    /** Gá»­i lá»—i theo envelope chuáº©n, thay thÃ´ng bÃ¡o null báº±ng ná»™i dung máº·c Ä‘á»‹nh. */
     synchronized void sendError(String message) {
-        send(Map.of("type", "error", "message", message == null ? "YÃªu cáº§u khÃ´ng há»£p lá»‡" : message));
+        send(Map.of("type", "error", "message", message == null ? "Yêu cầu không hợp lệ" : message));
     }
 
-    /** MÃ£ hÃ³a payload JSON rá»“i gá»­i qua transport hiá»‡n táº¡i. */
     private synchronized void send(Object message) {
         if (!transport.isOpen()) return;
         try {
             transport.sendText(json.writeValueAsString(message));
         } catch (IOException e) {
-            throw new IllegalStateException("KhÃ´ng gá»­i Ä‘Æ°á»£c dá»¯ liá»‡u tá»›i client", e);
+            throw new IllegalStateException("Không gửi được dữ liệu tới client", e);
         }
     }
 
-    /** NgÆ°á»i dÃ¹ng Ä‘Ã£ xÃ¡c thá»±c trÃªn káº¿t ná»‘i nÃ y, hoáº·c null náº¿u chÆ°a Ä‘Äƒng nháº­p. */
     Users currentUser() {
         return currentUser;
     }

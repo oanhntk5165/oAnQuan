@@ -90,7 +90,7 @@ public class UserDao {
         }
     }
 
-    /** Ánh xạ các cột user đã chọn sang model; truy vấn leaderboard có thể không lấy hash. */
+    /** Ánh xạ các cột user đã chọn sang model*/
     private Users docNguoiDung(ResultSet kq) throws SQLException {
         return new Users(kq.getLong("id"), kq.getString("username"),
                 kq.getString("password_hash"), kq.getInt("points"), kq.getInt("rating"),
